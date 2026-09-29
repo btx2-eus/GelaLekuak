@@ -2421,7 +2421,7 @@ function showFormsHelp(){
     <p class="desc">Ikasleei galdetu behar diezu <b>norekin eseri nahi duten</b>. Modurik seguruena Google inkesta bat da, non ikasleek <b>ez duten izenik idazten</b> — zerrendatik aukeratzen baitute. Horrela ez da "Inhar / Inar" moduko akatsik egongo.</p>
 
     <div class="guideNote" style="background:var(--green-soft); border-color:var(--green); color:#285e4a">
-      ✨ <b>Onena: ez duzu galdetegia eskuz egin behar.</b> Kargatu ikasleen izenak (1. pausoa), eta app-ak <b>inkesta osoa prestatuko dizu</b>, izenak eta dena barruan. Kopiatu, itsatsi Google-n, eta listo.
+      ✨ <b>Ez duzu galdetegia eskuz egin behar.</b> Itsatsi hemen zure ikasleen izenak (lerro bakoitzean bat, Excel-etik kopiatuta balio du). Ondoren app-ak <b>testu-bloke bat</b> (gidoi bat) emango dizu: <b>script.google.com</b>-en itsatsi eta ▶ sakatzean, Google-k inkesta osoa sortzen du zure Drive-n, izen guztiekin eta hiru galderak konfiguratuta.
     </div>
 
     <p style="font-weight:700; margin:14px 0 6px">Inkestak hiru galdera baino ez ditu:</p>
@@ -2442,8 +2442,8 @@ function showFormsHelp(){
 
     <p style="font-weight:700; margin:16px 0 6px">Pausoak, hasieratik amaierara:</p>
     <ol class="scriptSteps">
-      <li><b>Kargatu ikasleen izenak</b> hemen (itsatsi edo igo Excel/CSV).</li>
-      <li><b>«Harremanak / nahiak» txartelean</b>, sakatu <b>«Prestatu inkesta»</b>: app-ak galdetegi osoa emango dizu, hiru galdera horiekin eta izenekin. Kopiatu eta jarraitu pausoei.</li>
+      <li><b>Itsatsi ikasleen izenak</b> (behean dagoen botoia) edo igo Excel/CSV bat «Datuak» atalean.</li>
+      <li><b>«Harremanak / nahiak» txartelean</b>, sakatu <b>«⚡ Sortu nire Forms galdetegia»</b>. Gidoia kopiatu, <b>script.google.com</b>-en itsatsi eta ▶ Exekutatu: inkesta zure Drive-n agertzen da.</li>
       <li><b>Bidali ikasleei</b> (Google Classroom edo posta bidez). Ikasle bakoitzak behin erantzungo du.</li>
       <li>Erantzunak jasota, <b>ekarri hona</b>: «Igo erantzunak» edo «Itsatsi erantzunak». Izenak automatikoki lotuko dira.</li>
       <li><b>Sortu gelako mapa</b> (3. pausoa). Eginda!</li>
@@ -2452,11 +2452,11 @@ function showFormsHelp(){
     <div class="foot">
       ${hasStudents
         ? `<button class="btn gray" onclick="closeModal()">Itxi</button><button class="btn green" id="goPrepFromHelp">📝 Prestatu inkesta orain</button>`
-        : `<button class="btn green" id="loadFirstFromHelp">← Lehenik kargatu izenak</button>`}
+        : `<button class="btn gray" onclick="closeModal()">Itxi</button><button class="btn green" id="loadFirstFromHelp">📋 Itsatsi ikasleen izenak</button>`}
     </div>
   `);
   $('#goPrepFromHelp')?.addEventListener('click', ()=>{ closeModal(); $('#guideForms')?.setAttribute('open',''); $('#genScriptBtn')?.click(); });
-  $('#loadFirstFromHelp')?.addEventListener('click', closeModal);
+  $('#loadFirstFromHelp')?.addEventListener('click', ()=>{ closeModal(); openPasteModal(); });
 }
 
 /* ---------- Berrikuspen-panela: proposamena aztertzen lagundu ---------- */
