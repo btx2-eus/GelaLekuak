@@ -2415,48 +2415,64 @@ $('#genScriptBtn').addEventListener('click', ()=>{
 /* ---------- "Nola egiten da inkesta?" azalpena (hasiera-pantailatik) ---------- */
 $('#formsHelpHeroBtn')?.addEventListener('click', showFormsHelp);
 function showFormsHelp(){
-  const hasStudents = G().students.length >= 2;
+  const n = G().students.length;
+  const hasStudents = n >= 2;
   openModal(`
     <h3>📝 Nola jaso ikasleen nahiak</h3>
-    <p class="desc">Ikasleei galdetu behar diezu <b>norekin eseri nahi duten</b>. Modurik seguruena Google inkesta bat da, non ikasleek <b>ez duten izenik idazten</b> — zerrendatik aukeratzen baitute. Horrela ez da "Inhar / Inar" moduko akatsik egongo.</p>
+    <p class="desc">Ikasleei galdetu behar diezu <b>norekin eseri nahi duten</b>. App-ak Google inkesta <b>zuk ezer konfiguratu gabe</b> sortzen dizu: ikasleek zerrendatik aukeratzen dute, ez dute izenik idazten.</p>
 
-    <div class="guideNote" style="background:var(--green-soft); border-color:var(--green); color:#285e4a">
-      ✨ <b>Ez duzu galdetegia eskuz egin behar.</b> Itsatsi hemen zure ikasleen izenak (lerro bakoitzean bat, Excel-etik kopiatuta balio du). Ondoren app-ak <b>testu-bloke bat</b> (gidoi bat) emango dizu: <b>script.google.com</b>-en itsatsi eta ▶ sakatzean, Google-k inkesta osoa sortzen du zure Drive-n, izen guztiekin eta hiru galderak konfiguratuta.
-    </div>
+    <div class="qItem" style="margin-top:12px"><span class="qN">1</span><div style="flex:1">
+      ${hasStudents
+        ? `<b>Ikasleen izenak kargatuta daude ✓</b> (${n} ikasle)<br><span class="qHow">Inkestak izen hauek erabiliko ditu.</span>`
+        : `<b>Itsatsi zure ikasleen izenak laukian</b><br>
+           <span class="qHow">Lerro bakoitzean ikasle bat. Excel edo Sheets-etik zutabea kopiatu eta hemen itsatsi (Ctrl+V / ⌘V).</span>
+           <textarea id="helpNames" style="width:100%; min-height:130px; margin-top:8px" placeholder="Agirre, June&#10;Aldai, Markel&#10;Arruti, Nahia&#10;..."></textarea>`}
+    </div></div>
+    <div class="qItem"><span class="qN">2</span><div>
+      <b>Sakatu behean «⚡ Sortu inkesta»</b><br>
+      <span class="qHow">Testu-bloke bat (gidoi bat) emango dizu. Kopiatu, itsatsi <b>script.google.com</b>-en eta sakatu ▶ <i>Exekutatu</i>. Inkesta zure Google Drive-n agertuko da, izen guztiekin.</span>
+    </div></div>
+    <div class="qItem"><span class="qN">3</span><div>
+      <b>Bidali inkesta ikasleei</b><br><span class="qHow">Classroom edo posta bidez. Ikasle bakoitzak behin erantzungo du.</span>
+    </div></div>
+    <div class="qItem"><span class="qN">4</span><div>
+      <b>Erantzunak jasota, ekarri hona</b><br>
+      <span class="qHow">«Datuak» atalean: «Igo erantzunak» (Excel/CSV) edo «Itsatsi erantzunak». Izenak automatikoki lotzen dira. Gero, «Gelako mapa» → sortu mapa.</span>
+    </div></div>
 
-    <p style="font-weight:700; margin:14px 0 6px">Inkestak hiru galdera baino ez ditu:</p>
-    <div class="qHelp">
-      <div class="qItem"><span class="qN">1</span><div>
-        <b>«Nor zara?»</b><br>
-        <span class="qHow">Mota: <b>Goitibeherakoa</b> (dropdown) · <b>Derrigorrezkoa</b>. Aukerak: ikasleen izenak.</span>
-      </div></div>
-      <div class="qItem"><span class="qN">2</span><div>
-        <b>«Norekin egongo zinateke gustura eserita?»</b><br>
-        <span class="qHow">Mota: <b>Kontrol-laukiak</b> (koadroak) · ikasleen izenak · gehienez <b>3</b> markatzeko muga.</span>
-      </div></div>
-      <div class="qItem"><span class="qN">3</span><div>
-        <b>«Norekin ez zenuke eseri nahi?»</b><br>
-        <span class="qHow">Mota: <b>Kontrol-laukiak</b> · gehienez <b>2</b> · <b>aukerakoa</b> (ez derrigorrezkoa).</span>
-      </div></div>
-    </div>
-
-    <p style="font-weight:700; margin:16px 0 6px">Pausoak, hasieratik amaierara:</p>
-    <ol class="scriptSteps">
-      <li><b>Itsatsi ikasleen izenak</b> (behean dagoen botoia) edo igo Excel/CSV bat «Datuak» atalean.</li>
-      <li><b>«Harremanak / nahiak» txartelean</b>, sakatu <b>«⚡ Sortu nire Forms galdetegia»</b>. Gidoia kopiatu, <b>script.google.com</b>-en itsatsi eta ▶ Exekutatu: inkesta zure Drive-n agertzen da.</li>
-      <li><b>Bidali ikasleei</b> (Google Classroom edo posta bidez). Ikasle bakoitzak behin erantzungo du.</li>
-      <li>Erantzunak jasota, <b>ekarri hona</b>: «Igo erantzunak» edo «Itsatsi erantzunak». Izenak automatikoki lotuko dira.</li>
-      <li><b>Sortu gelako mapa</b> (3. pausoa). Eginda!</li>
-    </ol>
+    <details style="margin-top:12px"><summary style="cursor:pointer; font-weight:600">Zer galdetuko die inkestak ikasleei?</summary>
+      <ul style="margin:8px 0 0 18px; font-size:13.5px">
+        <li><b>«Nor zara?»</b>: izena zerrendatik aukeratu (derrigorrezkoa).</li>
+        <li><b>«Norekin egongo zinateke gustura eserita?»</b>: gehienez 3.</li>
+        <li><b>«Norekin ez zenuke eseri nahi?»</b>: gehienez 2 (aukerakoa).</li>
+      </ul>
+    </details>
 
     <div class="foot">
-      ${hasStudents
-        ? `<button class="btn gray" onclick="closeModal()">Itxi</button><button class="btn green" id="goPrepFromHelp">📝 Prestatu inkesta orain</button>`
-        : `<button class="btn gray" onclick="closeModal()">Itxi</button><button class="btn green" id="loadFirstFromHelp">📋 Itsatsi ikasleen izenak</button>`}
+      <button class="btn gray" onclick="closeModal()">Itxi</button>
+      <button class="btn green" id="goPrepFromHelp">⚡ Sortu inkesta</button>
     </div>
   `);
-  $('#goPrepFromHelp')?.addEventListener('click', ()=>{ closeModal(); $('#guideForms')?.setAttribute('open',''); $('#genScriptBtn')?.click(); });
-  $('#loadFirstFromHelp')?.addEventListener('click', ()=>{ closeModal(); openPasteModal(); });
+  $('#helpNames')?.focus();
+  $('#goPrepFromHelp').addEventListener('click', ()=>{
+    const ta = $('#helpNames');
+    if(ta){
+      const g = G(); let added = 0;
+      ta.value.split(/\r?\n/).forEach(line=>{
+        const parts = line.split('\t').map(x=>x.trim()).filter(Boolean);
+        if(!parts.length) return;
+        const name = parts.length===2 ? `${parts[0]}, ${parts[1]}` : parts[0];
+        if(g.students.some(s=>keyFull(s.name)===keyFull(name))) return;
+        g.students.push({id:uid(), name, likes:[], dislikes:[], front:false});
+        added++;
+      });
+      if(g.students.length < 2){ toast('Itsatsi gutxienez bi ikasleren izenak.'); ta.focus(); return; }
+      g.students.sort((a,b)=>a.name.localeCompare(b.name,'eu'));
+      refreshAll();
+      if(added) toast(`${added} ikasle gehituta ✓`);
+    }
+    closeModal(); $('#guideForms')?.setAttribute('open',''); $('#genScriptBtn')?.click();
+  });
 }
 
 /* ---------- Berrikuspen-panela: proposamena aztertzen lagundu ---------- */
