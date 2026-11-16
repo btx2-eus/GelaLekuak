@@ -126,7 +126,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 function freshGroup(){
   const g = A.G();
   Object.assign(g, {students:[], seating:[], locked:[], pending:[], keepApart:[],
-                    blockedSeats:[], rowSeats:null, groupSize:2, optimized:false, touched:false});
+                    blockedSeats:[], plan:null, optimized:false, touched:false});
   return g;
 }
 async function importGrid(grid){
@@ -299,6 +299,62 @@ group('Leiho anitzen arteko fusioa (P1)', () => {
   });
 });
 
+group('Gelaren planoa (lauki-sarea)', () => {
+  test('bertsio zaharreko egitura (rowSeats + groupSize) plano bihurtzen da, eserlekuak galdu gabe', () => {
+    const g = A.migrateLayout({name:'Z', students:[], rowSeats:[4,3], groupSize:2,
+      seating:[['a','b','c','d'],['e','f','g']], blockedSeats:['1:2']});
+    eq(g.plan, ['11011','11010']);
+    eq(g.seating, [['a','b',null,'c','d'],['e','f',null,'g',null]]);
+    eq(g.blockedSeats, ['1:3']);
+    ok(!('rowSeats' in g) && !('groupSize' in g), 'eremu zaharrak ez dira kendu');
+  });
+  test('jarraian (groupSize 0) zegoen gela berdin geratzen da', () => {
+    const g = A.migrateLayout({name:'Z', students:[], rowSeats:[3,2], groupSize:0,
+      seating:[['a','b','c'],['d','e']], blockedSeats:[]});
+    eq(g.plan, ['111','110']);
+    eq(g.seating, [['a','b','c'],['d','e',null]]);
+  });
+  test('plano hondatua baztertu eta automatikora itzuli', () => {
+    eq(A.migrateLayout({name:'Z', students:[], plan:'ez'}).plan, null);
+    eq(A.migrateLayout({name:'Z', students:[], plan:['000']}).plan, null);
+    eq(A.migrateLayout({name:'Z', students:[], plan:['1x1','1']}).plan, ['101','100']);
+  });
+  test('3ko bat eta 2ko hiru: ikasleak mahaietan bakarrik esertzen dira', async () => {
+    freshGroup();
+    const filas = [['Abizenak','Izena']];
+    for(let i=0;i<18;i++) filas.push(['Ab'+i, 'Iz'+i]);
+    await importGrid(filas);
+    const g = A.G();
+    g.plan = ['111011011011','111011011011'];   // 3+2+2+2 errenkadako = 18 mahai
+    A.refreshAll();
+    eq(g.seating.flat().filter(Boolean).length, 18, 'eserita dauden ikasleak');
+    for(const r of [0,1]) for(const c of [3,6,9]) ok(!g.seating[r][c], `pasabidean ikasle bat dago (${r}:${c})`);
+  });
+  test('pasabideak harremana hausten du; mahai itsatsiek ez', () => {
+    const g = A.G();
+    const [a,b,c,d] = [g.seating[0][1], g.seating[0][2], g.seating[0][4], g.seating[0][0]];
+    g.students.forEach(s => { s.likes = []; s.dislikes = []; });
+    g.students.find(s=>s.id===a).likes = [b];     // 3koaren barruan: ondoan
+    g.students.find(s=>s.id===b).likes = [c];     // pasabidea tartean: ez daude ondoan
+    g.students.find(s=>s.id===d).dislikes = [a];  // gatazka ondoan
+    A.refreshAll();
+    const m = A.computeMetrics();
+    eq(m.likesTot, 2); eq(m.likesOk, 1, 'pasabidearen bi aldeetakoak ondokotzat hartu ditu');
+    eq(m.conf, 1);
+  });
+  test('ikasle gehiegi badira, planoa luzatu egiten da eta abisatzen du', async () => {
+    freshGroup();
+    const filas = [['Abizenak','Izena']];
+    for(let i=0;i<5;i++) filas.push(['Ab'+i, 'Iz'+i]);
+    await importGrid(filas);
+    const g = A.G();
+    g.plan = ['11','11']; g.seating = [];
+    A.ensureSeating(g);
+    eq(g.plan, ['111','110']); eq(g._added, 1);
+    eq(g.seating.flat().filter(Boolean).length, 5);
+  });
+});
+
 group('Eserlekuak blokeatzea (P7)', () => {
   test('lekua sobera dagoenean, blokeatzen uzten du', async () => {
     freshGroup();
@@ -306,7 +362,7 @@ group('Eserlekuak blokeatzea (P7)', () => {
     for(let i=0;i<12;i++) filas.push(['Ab'+i, 'Iz'+i]);
     await importGrid(filas);
     const g = A.G();
-    g.rowSeats = [4,4,4,4]; A.refreshAll();      // 16 eserleku, 12 ikasle
+    g.plan = ['1111','1111','1111','1111']; A.refreshAll();      // 16 eserleku, 12 ikasle
     A.toggleBlockSeat('3:3', true);
     A.toggleBlockSeat('3:2', true);
     eq(A.G().blockedSeats, ['3:3','3:2'], 'ez ditu blokeatu');
@@ -318,7 +374,7 @@ group('Eserlekuak blokeatzea (P7)', () => {
     eq(A.G().blockedSeats.length, 4, 'laugarrena onartu behar zuen');
     A.toggleBlockSeat('2:3', true);              // honek 11 utziko lituzke: EZ
     eq(A.G().blockedSeats.length, 4, 'bosgarrena blokeatu du eta ez zuen behar');
-    eq(A.G().rowSeats, [4,4,4,4], 'errenkadak zabaldu ditu');
+    eq(A.G().plan, ['1111','1111','1111','1111'], 'errenkadak zabaldu ditu');
   });
 });
 
@@ -402,7 +458,7 @@ group('Optimizatzailea', () => {
     for(let i=0;i<12;i++) filas.push(['Ab'+i, 'Iz'+i]);
     await importGrid(filas);
     const g = A.G();
-    g.rowSeats = [4,4,4,4]; g.groupSize = 2;
+    g.plan = ['11011','11011','11011','11011'];   // binaka, pasabidea erdian
     g.students[0].likes = [g.students[1].id];
     g.students[2].dislikes = [g.students[3].id];
     g.blockedSeats = ['3:3'];

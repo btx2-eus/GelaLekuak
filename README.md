@@ -13,7 +13,7 @@ Ikasleen nahiak jasota (norekin BAI / norekin EZ eseri), algoritmo batek eserlek
 - **Datu-bilketa erraza, izen-akatsik gabe**: Google Forms gida (app-ak galdetegia sortzen dizu, izenak barruan, zerrenda itxiekin) edo eskuzko sarrera
 - **Inportazio malgua**: Excel/CSV igo, kopiatu-itsatsi, edo txantiloia deskargatu — zutabe-mapaketa lagunduarekin
 - **Lotu gabeko izenen abisuak**: gaizki idatzitako edo izen anbiguoak eskuz argitzeko panela
-- **Gelaren egitura konfiguragarria**: errenkada kopurua, errenkada bakoitzeko mahai kopurua, mahaiak binaka/hirunaka pasabideekin
+- **Gelaren egitura librea**: gela lauki-sare batean margotzen da (mahaiak nahi den tokian: talde mistoak, uharteak, U forma, pasabideak), txantiloi azkarrekin
 - **Optimizatzailea**: gatazkak −5, nahiak +3 (alboko bizilagunak ×2), lehen lerroko beharrak (📌) kontuan hartuta; ~1,2 s 28 ikasle arte, ~3 s 40 ikaslerekin
 - **X-izpiak**: ikasle bat arrastatzean bere lagunak (berdez) eta gatazkak (gorriz) argiztatzen dira, toki bakoitzaren puntuazioa erakutsiz
 - **Aingurak** (🔒): ikasleak tokian finkatu berriro optimizatzean

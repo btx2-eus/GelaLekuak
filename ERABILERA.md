@@ -42,14 +42,14 @@ Forms-eko erantzunak prest dituzunean, itzuli "Harremanak" txartelera eta **igo/
 
 ## 3 · Mapa sortu eta findu
 
-- **🪑 Gelaren egitura:** errenkada kopurua eta errenkada bakoitzeko mahaiak. Mahaien taldekatzea: jarraian, binaka, edo **3/4/5eko uharteak**. Pasabideek harremanak hausten dituzte (ondoan ez daude).
+- **🪑 Gelaren egitura:** gela lauki-sare batean **margotzen** da: egin klik (edo arrastatu) laukietan mahaiak jartzeko edo kentzeko, zure gela errealaren arabera — adibidez 3ko bat eta 2ko hiru errenkada berean, uharteak, U forma, edo atearen ondoko hutsunea. Elkar ukitzen duten mahaiak elkarrekin daude; tarte huts batek (pasabideak) harremana hausten du (ez daude ondoan). Hasteko txantiloi azkarrak daude: jarraian, binaka, hirunaka, 4ko taldeak eta U forma. Egitura aldatzean ikasleak beren mahaian geratzen dira, mahai hori kendu ezean.
 - **✨ Sortu lehen proposamena:** algoritmoak banaketa optimoa kalkulatzen du.
 - **Findu eskuz:**
   - **Arrastatu** ikasle bat beste toki batera.
   - Edo **klik bidez:** egin klik ikasle batean (aukeratu) eta gero helmugako eserlekuan (hutsik = mugitu, beteta = trukatu).
   - **Teklatuz:** Tab-ekin mugitu eta Enter-ekin aukeratu/mugitu.
 - **🔒 Ainguratu** ikasle bat tokian (berriro optimizatzean ez da mugituko).
-- **🚫 Blokeatu** erabili ezin diren eserlekuak (gela irregularretarako).
+- **🚫 Blokeatu** existitu bai baina erabili ezin diren mahaiak (existitzen ez diren tokiak ez dira margotzen egituran).
 - **🚫 Banandu** bikote jakinak (tutorearen erabakia, nahien gainetik).
 - **⚠️ Ikusi gatazkak** eta **Berrikusi proposamena** panela: zer dagoen konpondu gabe (gatazkak, arreta behar dutenak, etab.).
 

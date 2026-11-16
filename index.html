@@ -303,7 +303,9 @@ body.dragging .seat.glow-g, body.dragging .seat.glow-r, body.dragging .seat.drag
 .legend .sw{width:20px; height:20px; border-radius:5px; border:3.5px solid; display:inline-block; vertical-align:middle; margin-right:5px}
 
 /* Gelaren egitura */
-.aisle{width:26px; flex:none}
+.aisle{width:26px; flex:none}          /* zutabe osoa hutsik: pasabide estua */
+.seatGap{width:var(--w); flex:none}    /* mahairik gabeko gelaxka (beste errenkadetan mahaia dago) */
+.grid .row.rowGap{height:14px}         /* errenkada osoa hutsik: pasabidea */
 .layoutRow{display:flex; align-items:center; gap:10px; margin-bottom:6px; font-size:14px}
 .layoutRow .rlabel{min-width:110px; font-weight:700}
 .stepBtn{
@@ -312,13 +314,28 @@ body.dragging .seat.glow-g, body.dragging .seat.glow-r, body.dragging .seat.drag
 }
 .stepBtn:hover{border-color:var(--primary); color:var(--primary-dark)}
 .seatCount{min-width:26px; text-align:center; font-weight:800}
-.miniPrev{
-  display:flex; flex-direction:column; gap:4px; margin:12px 0; padding:12px;
-  background:var(--paper); border:1px solid var(--line); border-radius:10px; overflow-x:auto;
+.tplBtn{
+  height:32px; padding:0 11px; border-radius:8px; border:1.5px solid var(--line); background:var(--paper);
+  font-weight:700; cursor:pointer; font-size:13px; font-family:inherit; color:inherit;
 }
-.miniPrev .mr{display:flex; gap:3px}
-.miniPrev .ms{width:18px; height:11px; border-radius:2px; background:var(--primary-soft); border:1px solid var(--primary); flex:none}
-.miniPrev .ma{width:10px; flex:none}
+.tplBtn:hover{border-color:var(--primary); color:var(--primary-dark)}
+.planEdWrap{
+  margin:12px 0; padding:12px; background:var(--paper); border:1px solid var(--line);
+  border-radius:10px; overflow-x:auto;
+}
+.planEdIn{width:max-content; margin:0 auto}
+.peBoard{
+  background:#12201f; color:#fff; font-size:10.5px; font-weight:800; letter-spacing:2px;
+  text-align:center; border-radius:5px; padding:3px; margin-bottom:8px;
+}
+.planEd{display:grid; gap:3px; touch-action:none; user-select:none; -webkit-user-select:none}
+.pc{
+  width:22px; height:17px; padding:0; border-radius:3px; border:1px dashed #c3cfcc;
+  background:transparent; cursor:crosshair; display:block;
+}
+.pc:hover{border-color:var(--primary); border-style:solid}
+.pc.on{background:var(--primary-soft); border:1.5px solid var(--primary)}
+.pc.on.blk{background:repeating-linear-gradient(45deg,#e3e9e7,#e3e9e7 4px,#d4ddda 4px,#d4ddda 8px); border-color:#8aa39d}
 .seatTally{font-size:14px; font-weight:700; padding:8px 12px; border-radius:8px}
 .seatTally.ok{background:var(--green-soft); color:#166534}
 .seatTally.ko{background:var(--red-soft); color:#912018}
@@ -560,6 +577,9 @@ details summary:hover{filter:brightness(.97)}
 }
 .planTbl td small{display:block; font-weight:500; font-size:9px; color:var(--muted)}
 .planTbl td.emp{background:transparent}
+.planTbl td.gap{border:none; background:transparent; min-width:0}
+.planTbl td.gap.nar{width:12px; padding:0}
+.planTbl tr.gapRow td{height:9px; padding:0}
 .planTbl td.blk{background:repeating-linear-gradient(45deg,#e3e9e7,#e3e9e7 6px,#d4ddda 6px,#d4ddda 12px); color:#8aa39d}
 .rFoot{margin-top:14px; font-size:11.5px; color:var(--muted); border-top:1px solid var(--line); padding-top:10px}
 .reviewQs{display:flex; flex-direction:column; gap:6px}
@@ -651,6 +671,8 @@ textarea#pasteArea{width:100%; min-height:180px; font-family:ui-monospace,monosp
   }
   #seatGrid .row{gap:8px; break-inside:avoid}
   #seatGrid .aisle{width:16px}
+  #seatGrid .seatGap{width:var(--w)}
+  #seatGrid .row.rowGap{height:8px}
   #seatGrid .seat{
     flex:none; border:1.5px solid #333!important; border-radius:3px;
     background:#fff!important; color:#111; box-shadow:none!important;
@@ -1027,20 +1049,20 @@ const histories = {}; // taldeko desegite-pilak (memorian soilik)
 const TOMB_MS = 180*24*3600*1000; // hilarriak zenbat denbora gorde
 
 function newGroup(name){
-  // rowSeats=null → automatikoa (4 errenkada); groupSize: 0 jarraian, 2 binaka, 3 hirunaka
+  // plan: gelaren planoa, errenkada bakoitzeko kate bat ('1' mahaia, '0' hutsunea);
+  //   null → automatikoa (4 errenkada, binaka). Ikus planOf().
   // keepApart: tutoreak ezarritako "banandu beharreko" bikoteak [[idA,idB],...]
-  // blockedSeats: erabili ezin diren eserlekuak ['r:c',...] (gela irregularretarako)
+  // blockedSeats: existitu bai baina erabili ezin diren mahaiak ['r:c',...]
   // optimized: lehen proposamena sortu da; touched: eskuzko aldaketak daude
   // reportNotes: tutorearen jarraipen-oharrak; reportChecks: berrikusitako galderak
-  return {id:uid(), name, rev:0, rowSeats:null, groupSize:2, students:[], seating:[], locked:[], pending:[], keepApart:[], blockedSeats:[], optimized:false, touched:false, reportNotes:'', reportChecks:[]};
+  return {id:uid(), name, rev:0, plan:null, students:[], seating:[], locked:[], pending:[], keepApart:[], blockedSeats:[], optimized:false, touched:false, reportNotes:'', reportChecks:[]};
 }
 /* Talde bat egituraz osatu (bertsio zaharretatik migratu) */
 function migrateGroup(g){
   if(!('rev' in g)) g.rev = 0;
-  if(!('rowSeats' in g)) g.rowSeats = null;
-  if(!('groupSize' in g)) g.groupSize = 0;
   if(!('keepApart' in g)) g.keepApart = [];
   if(!('blockedSeats' in g)) g.blockedSeats = [];
+  migrateLayout(g);
   if(!('optimized' in g)) g.optimized = !!g.seating?.length;
   if(!('touched' in g)) g.touched = false;
   if(!('reportNotes' in g)) g.reportNotes = '';
@@ -1197,21 +1219,71 @@ if(!state.activeId || !state.groups.some(g=>g.id===state.activeId)) state.active
 const G = () => state.groups.find(g=>g.id===state.activeId);
 
 /* ---------- Gelaren egitura ---------- */
-function rowSeatsOf(g){
-  g = g || G();
-  if(g.rowSeats?.length) return g.rowSeats;
-  const n = Math.max(1, g.students.length);
-  const rows = g.rows || 4; // bertsio zaharreko taldeek 'rows' izan dezakete
-  return Array(rows).fill(Math.max(1, Math.ceil(n/rows)));
+/* Gela plano bat da: errenkada bakoitza kate bat, '1' = mahaia, '0' = hutsunea.
+   Elkar ukitzen duten mahaiak elkarrekin daude; hutsune batek (pasabideak) lotura hausten du.
+   g.seating-ek planoaren forma bera du: mahairik gabeko gelaxkak beti null dira. */
+function rowPattern(len, gs){
+  let s = '';
+  for(let c=0;c<len;c++){ if(gs>0 && c>0 && c%gs===0) s += '0'; s += '1'; }
+  return s;
 }
-let GS = 0; // talde aktiboaren mahai-taldekatzea (0 = jarraian)
-/* c eta c+1 eserlekuak benetan ondoan daude? (pasabideek lotura hausten dute) */
-const hAdjC = c => GS===0 || ((c+1) % GS !== 0);
+function padPlan(rows){
+  const w = Math.max(1, ...rows.map(r=>r.length));
+  return rows.map(r=>r.padEnd(w,'0'));
+}
+/* 'function' gisa (ez 'const'): load()-ek fitxategian gorago deitzen dio, hasieratze-garaian */
+function deskCount(plan){ return plan.join('').split('1').length - 1; }
+/* Bertsio zaharrak: rowSeats (errenkadako mahai kopurua) + groupSize (pasabidea N mahairo).
+   Plano bihurtu, eta eserlekuak eta blokeoak zutabe berrietara eraman (pasabideak orain
+   benetako zutabeak dira). Idenpotentea: 'plan' duen taldea ez da ukitzen. */
+function migrateLayout(g){
+  if('plan' in g){
+    if(g.plan != null){
+      const ok = Array.isArray(g.plan) && g.plan.length && g.plan.every(p=>typeof p === 'string');
+      g.plan = ok ? padPlan(g.plan.map(p=>p.replace(/[^1]/g,'0'))) : null;
+      if(g.plan && !deskCount(g.plan)) g.plan = null;
+    }
+    return g;
+  }
+  const gs = Math.max(0, Math.min(12, +g.groupSize || 0));
+  const hasData = (g.seating||[]).some(r=>r?.some?.(Boolean)) || (g.blockedSeats||[]).length;
+  let rs = Array.isArray(g.rowSeats) && g.rowSeats.length ? g.rowSeats.map(x=>Math.max(1, Math.min(40, +x||1))) : null;
+  if(!rs && hasData){
+    const rows = Math.max(1, Math.min(20, +g.rows || 4));
+    rs = Array(rows).fill(Math.max(1, Math.ceil(Math.max(1, g.students?.length||0)/rows)));
+  }
+  if(rs){
+    const col = c => gs>0 ? c + Math.floor(c/gs) : c;
+    g.plan = padPlan(rs.map(len=>rowPattern(len, gs)));
+    const old = g.seating || [];
+    g.seating = g.plan.map((p,r)=>{
+      const row = Array(p.length).fill(null);
+      (old[r]||[]).forEach((id,c)=>{ if(id && c < rs[r]) row[col(c)] = id; });
+      return row;
+    });
+    g.blockedSeats = (g.blockedSeats||[]).map(k=>{
+      const [r,c] = String(k).split(':').map(Number);
+      return r+':'+col(c);
+    });
+  } else g.plan = null;
+  delete g.rowSeats; delete g.groupSize; delete g.rows;
+  return g;
+}
+function planOf(g){
+  g = g || G();
+  migrateLayout(g);
+  if(g.plan?.length) return g.plan;
+  const n = Math.max(1, g.students.length), rows = 4;   // automatikoa: 4 errenkada, binaka
+  return Array(rows).fill(rowPattern(Math.max(1, Math.ceil(n/rows)), 2));
+}
+let PLAN = ['1'];     // talde aktiboaren planoa
+const isDesk = (r,c) => PLAN[r]?.[c] === '1';
+const usable = (r,c) => isDesk(r,c) && !BLK.has(r+':'+c);
 
 /* ---------- Harremanen cachea ---------- */
 let rel = new Map(); // id -> {like:Set, dislike:Set, front, name, ref}
 let KEEP = new Set(); // tutorearen "banandu" bikoteak: 'idA|idB' gako ordenatuak
-let BLK = new Set();  // blokeatutako eserlekuak: 'r:c'
+let BLK = new Set();  // blokeatutako mahaiak: 'r:c'
 const pairK = (a,b) => a < b ? a+'|'+b : b+'|'+a;
 /* Fisher-Yates: sort(()=>Math.random()-0.5) ez da nahasketa uniformea, eta
    optimizatzailearen abiapuntu ausazkoek benetan ausazkoak izan behar dute. */
@@ -1222,7 +1294,7 @@ function shuffled(arr){
 }
 function buildRel(){
   rel = new Map();
-  GS = G().groupSize || 0;
+  PLAN = planOf(G());
   KEEP = new Set((G().keepApart||[]).map(([a,b])=>pairK(a,b)));
   BLK = new Set(G().blockedSeats||[]);
   for(const s of G().students){
@@ -1259,11 +1331,11 @@ function evalGrid(grid){
     const row = grid[r], below = grid[r+1];
     for(let c=0;c<row.length;c++){
       const id = row[c]; if(!id) continue;
-      if(c < row.length-1 && row[c+1] && hAdjC(c)) sc += pairScore(id, row[c+1], 2);
+      if(c < row.length-1 && row[c+1]) sc += pairScore(id, row[c+1], 2);
       if(below){
         if(c < below.length && below[c]) sc += pairScore(id, below[c], 1);
-        if(c > 0 && c-1 < below.length && below[c-1] && hAdjC(c-1)) sc += pairScore(id, below[c-1], DIAG);
-        if(c+1 < below.length && below[c+1] && hAdjC(c)) sc += pairScore(id, below[c+1], DIAG);
+        if(c > 0 && c-1 < below.length && below[c-1]) sc += pairScore(id, below[c-1], DIAG);
+        if(c+1 < below.length && below[c+1]) sc += pairScore(id, below[c+1], DIAG);
       }
       sc += frontBonus(id, r);
     }
@@ -1274,13 +1346,13 @@ function evalGrid(grid){
 /* (r,c)-ren bizilagun guztiak pisuekin: albokoak ×2, aurre/atzekoak ×1, diagonalak ×DIAG */
 function neighborsOf(grid, r, c){
   const out = [], row = grid[r];
-  if(c > 0 && hAdjC(c-1)) out.push([r, c-1, 2]);
-  if(c < row.length-1 && hAdjC(c)) out.push([r, c+1, 2]);
+  if(c > 0) out.push([r, c-1, 2]);
+  if(c < row.length-1) out.push([r, c+1, 2]);
   for(const r2 of [r-1, r+1]){
     const rw = grid[r2]; if(!rw) continue;
     if(c < rw.length) out.push([r2, c, 1]);
-    if(c > 0 && c-1 < rw.length && hAdjC(c-1)) out.push([r2, c-1, DIAG]);
-    if(c+1 < rw.length && hAdjC(c)) out.push([r2, c+1, DIAG]);
+    if(c > 0 && c-1 < rw.length) out.push([r2, c-1, DIAG]);
+    if(c+1 < rw.length) out.push([r2, c+1, DIAG]);
   }
   return out;
 }
@@ -1313,44 +1385,56 @@ function ensureSeating(g){
   g = g || G();
   const ids = g.students.map(s=>s.id);
   const idSet = new Set(ids);
-  // Egituratik kanpo geratu diren blokeoak garbitu
-  const rs0 = rowSeatsOf(g);
+  let plan = planOf(g);
+  // Mahairik gabeko gelaxketan geratu diren blokeoak garbitu
   g.blockedSeats = (g.blockedSeats||[]).filter(k=>{
     const [r,c] = k.split(':').map(Number);
-    return r < rs0.length && c < rs0[r];
+    return plan[r]?.[c] === '1';
   });
   const blk = new Set(g.blockedSeats);
-  // Eserleku erabilgarri gutxiegi badaude, zabaldu errenkada laburrenak
-  if(blk.size && !g.rowSeats?.length) g.rowSeats = [...rs0]; // auto-modua gauzatu, zabaldu ahal izateko
+  if(blk.size && !g.plan?.length) g.plan = [...plan]; // auto-modua gauzatu, zabaldu ahal izateko
   g._added = 0;
-  if(g.rowSeats?.length){
-    let total = g.rowSeats.reduce((a,b)=>a+b,0) - blk.size;
+  if(g.plan?.length){
+    // Mahai erabilgarri gutxiegi badaude, luzatu mahai gutxien dituzten errenkadak
+    const cnt = p => p.split('1').length - 1;
+    let total = deskCount(g.plan) - blk.size;
     while(total < ids.length){
-      const i = g.rowSeats.indexOf(Math.min(...g.rowSeats));
-      g.rowSeats[i]++; total++; g._added++;   // zabaldu behar izan da: mapan abisatuko da
+      let i = -1;
+      g.plan.forEach((p,k)=>{ if(cnt(p) && (i < 0 || cnt(p) < cnt(g.plan[i]))) i = k; });
+      if(i < 0) i = 0;
+      const at = g.plan[i].lastIndexOf('1') + 1;
+      const row = g.plan[i].padEnd(at+1, '0');
+      g.plan[i] = row.slice(0,at) + '1' + row.slice(at+1);
+      total++; g._added++;   // zabaldu behar izan da: mapan abisatuko da
     }
+    g.plan = padPlan(g.plan);
+    plan = g.plan;
   }
-  const rs = rowSeatsOf(g);
+  const ok = (r,c) => plan[r][c] === '1' && !blk.has(r+':'+c);
   const old = g.seating || [];
   const placed = new Set();
-  const grid = rs.map(n => Array(n).fill(null));
+  const grid = plan.map(p => Array(p.length).fill(null));
   for(let r=0;r<Math.min(old.length, grid.length);r++)
     for(let c=0;c<Math.min(old[r]?.length||0, grid[r].length);c++){
       const id = old[r][c];
-      if(id && idSet.has(id) && !placed.has(id) && !blk.has(r+':'+c)){ grid[r][c]=id; placed.add(id); }
+      if(id && idSet.has(id) && !placed.has(id) && ok(r,c)){ grid[r][c]=id; placed.add(id); }
     }
   const free = ids.filter(id=>!placed.has(id));
   for(let r=0;r<grid.length && free.length;r++)
     for(let c=0;c<grid[r].length && free.length;c++)
-      if(!grid[r][c] && !blk.has(r+':'+c)) grid[r][c] = free.shift();
+      if(!grid[r][c] && ok(r,c)) grid[r][c] = free.shift();
   g.seating = grid;
   g.locked = (g.locked||[]).filter(id=>idSet.has(id));
+  if(g === G()){ PLAN = plan; BLK = blk; }
 }
 
-function pushHistory(){
+/* layout=true: gelaren planoa ere gordetzen da (egitura aldatu aurretik), desegitean itzultzeko */
+function pushHistory(layout){
   const g = G();
   const h = histories[g.id] = histories[g.id] || [];
-  h.push({seating: deepClone(g.seating), optimized: g.optimized, touched: g.touched});
+  const snap = {seating: deepClone(g.seating), optimized: g.optimized, touched: g.touched};
+  if(layout === true){ snap.plan = g.plan ? [...g.plan] : null; snap.blockedSeats = [...(g.blockedSeats||[])]; }
+  h.push(snap);
   if(h.length>30) h.shift();
   $('#undoBtn').disabled = false;
 }
@@ -1359,6 +1443,7 @@ function undo(){
   if(h?.length){
     const prev = h.pop();
     const g = G();
+    if('plan' in prev){ g.plan = prev.plan; g.blockedSeats = prev.blockedSeats; }
     g.seating = prev.seating;
     g.optimized = prev.optimized;   // egoera-adierazleak ere itzuli behar dira
     g.touched = prev.touched;
@@ -1377,7 +1462,7 @@ function optimize(){
     buildRel();
     ensureSeating(g);
     pushHistory();
-    const rs = rowSeatsOf(g);
+    const rs = planOf(g).map(p=>p.length);   // gelaxkak errenkadako (mahairik gabekoak barne)
     const nRows = rs.length;
     const lockedSet = new Set(g.locked);
     // Denbora-aurrekontua, taldearen tamainara egokitua (talde handiek margen pixka bat dute)
@@ -1400,17 +1485,17 @@ function optimize(){
     const fillWith = (grid, ids)=>{
       let k=0;
       for(let r=0;r<nRows;r++)for(let c=0;c<rs[r];c++)
-        if(!grid[r][c] && !BLK.has(r+':'+c) && k<ids.length) grid[r][c] = ids[k++];
+        if(!grid[r][c] && usable(r,c) && k<ids.length) grid[r][c] = ids[k++];
     };
     const hillClimb = grid=>{
       let improved = true;
       while(improved){
         improved = false;
         for(let r1=0;r1<nRows;r1++)for(let c1=0;c1<rs[r1];c1++){
-          if(BLK.has(r1+':'+c1)) continue;
+          if(!usable(r1,c1)) continue;
           if(grid[r1][c1] && lockedSet.has(grid[r1][c1])) continue;
           for(let r2=r1;r2<nRows;r2++)for(let c2=(r2===r1?c1+1:0);c2<rs[r2];c2++){
-            if(BLK.has(r2+':'+c2)) continue;
+            if(!usable(r2,c2)) continue;
             if(grid[r2][c2] && lockedSet.has(grid[r2][c2])) continue;
             if(!grid[r1][c1] && !grid[r2][c2]) continue;
             const d = trySwapDelta(grid, r1, c1, r2, c2);
@@ -1459,13 +1544,13 @@ function computeMetrics(){
     const pa=pos.get(a), pb=pos.get(b);
     if(!pa || !pb) return false;
     const [ra,ca]=pa, [rb,cb]=pb;
-    if(ra===rb && Math.abs(ca-cb)===1) return hAdjC(Math.min(ca,cb)); // pasabideak hausten du
+    if(ra===rb && Math.abs(ca-cb)===1) return true;   // pasabideak gelaxka hutsak dira: ez dago tartekorik
     return ca===cb && Math.abs(ra-rb)===1;
   };
   const diagAdj = (a,b)=>{
     const pa=pos.get(a), pb=pos.get(b);
     if(!pa || !pb) return false;
-    return Math.abs(pa[0]-pb[0])===1 && Math.abs(pa[1]-pb[1])===1 && hAdjC(Math.min(pa[1],pb[1]));
+    return Math.abs(pa[0]-pb[0])===1 && Math.abs(pa[1]-pb[1])===1;
   };
   let likesTot=0, likesOk=0, likesNear=0, conf=0, frontBad=0;
   for(const s of g.students){
@@ -1480,7 +1565,7 @@ function computeMetrics(){
   const confPairs = [];
   grid.forEach((row,r)=>row.forEach((id,c)=>{
     if(!id) return;
-    const R = (c<row.length-1 && hAdjC(c)) ? row[c+1] : null;
+    const R = (c<row.length-1) ? row[c+1] : null;
     const B = r<grid.length-1 ? grid[r+1]?.[c] : null;
     if(R){ if(classify(id,R)==='red'){ conf++; confPairs.push([id,R]); } if(KEEP.has(pairK(id,R))) keepBad++; }
     if(B){ if(classify(id,B)==='red'){ conf++; confPairs.push([id,B]); } if(KEEP.has(pairK(id,B))) keepBad++; }
@@ -1533,14 +1618,18 @@ function renderSeating(){
   ensureSeating(g);
   const grid = g.seating;
   const lockedSet = new Set(g.locked);
-  const rs = rowSeatsOf(g);
-  const aislesIn = len => GS>0 ? Math.max(0, Math.ceil(len/GS)-1) : 0;
-  const maxW = Math.max(...rs.map(len => len*134 - 12 + aislesIn(len)*38));
+  const plan = PLAN;
+  // Zutabe osoa hutsik badago pasabide estu gisa marrazten da; bestela mahai baten zabalera gordetzen da
+  const colEmpty = Array.from({length:plan[0].length}, (_,c)=>plan.every(p=>p[c] !== '1'));
+  const maxW = colEmpty.reduce((a,e)=>a + (e ? 26 : 122) + 12, -12);
   $('#arbela').style.maxWidth = maxW+'px';
-  const maxCols = Math.max(...rs);
-  const printAisles = aislesIn(maxCols);
+  // Inprimatzeko neurriak: mahai-zutabeak, pasabide estuak eta errenkada hutsak kontuan hartuta
+  const usedRows = plan.filter(p=>p.includes('1'));
+  const printAisles = colEmpty.filter(Boolean).length;
+  const maxCols = colEmpty.length - printAisles;
+  const gapRows = plan.length - usedRows.length;
   const printSeatW = Math.min(102, Math.floor((1000 - printAisles*16 - (maxCols+printAisles-1)*8) / maxCols));
-  const printSeatH = Math.min(58, Math.floor((660 - (rs.length-1)*9) / rs.length));
+  const printSeatH = Math.min(58, Math.floor((660 - (plan.length-1)*9 - gapRows*8) / usedRows.length));
   const printGridW = maxCols*printSeatW + printAisles*16 + (maxCols+printAisles-1)*8;
   const printView = $('#view-gela');
   printView.style.setProperty('--print-seat-width', printSeatW+'px');
@@ -1549,21 +1638,23 @@ function renderSeating(){
   printView.style.setProperty('--print-name-size', Math.min(11.5, printSeatW/8.5)+'px');
   printView.style.setProperty('--print-surname-size', Math.min(9.5, printSeatW/10.5)+'px');
   $('#printBtn').disabled = false;
-  const gsTxt = GS===2 ? 'binaka' : GS>=3 ? `${GS}ko uharteak` : 'jarraian';
-  $('#layoutSummary').textContent = `· ${rs.length} errenkada (${rs.join('+')}) · ${gsTxt}`
+  const pats = new Set(usedRows.map(p=>(p.match(/1+/g)||[]).map(x=>x.length).join('+')));
+  const patTxt = pats.size===1 ? ` (errenkadako ${[...pats][0]})` : '';
+  $('#layoutSummary').textContent = `· ${deskCount(plan)} mahai · ${usedRows.length} errenkada${patTxt}`
     + (g._added ? ` · ⚠️ ${g._added} eserleku gehitu dira automatikoki (denak kabitzeko)` : '');
 
   const html = grid.map((row,r)=>{
+    if(!plan[r].includes('1')) return '<div class="row rowGap"></div>';
     const cells = row.map((id,c)=>{
-      const aisle = (GS>0 && c>0 && c%GS===0) ? '<div class="aisle"></div>' : '';
-      if(BLK.has(r+':'+c)) return `${aisle}<div class="seat blockedSeat" role="button" tabindex="0" data-blkoff="${r}:${c}" title="Eserleku blokeatuta — egin klik desblokeatzeko" aria-label="Eserleku blokeatua — desblokeatu"><span aria-hidden="true">🚫</span></div>`;
-      if(!id) return `${aisle}<div class="seat empty" data-r="${r}" data-c="${c}"><span class="sr-only">Eserleku hutsa</span>Hutsik<button class="blockBtn" data-blkon="${r}:${c}" title="Eserlekua blokeatu (ez da existitzen / ezin da erabili)" aria-label="Eserlekua blokeatu"><span aria-hidden="true">🚫</span></button></div>`;
+      if(plan[r][c] !== '1') return colEmpty[c] ? '<div class="aisle"></div>' : '<div class="seatGap"></div>';
+      if(BLK.has(r+':'+c)) return `<div class="seat blockedSeat" role="button" tabindex="0" data-blkoff="${r}:${c}" title="Eserleku blokeatuta — egin klik desblokeatzeko" aria-label="Eserleku blokeatua — desblokeatu"><span aria-hidden="true">🚫</span></div>`;
+      if(!id) return `<div class="seat empty" data-r="${r}" data-c="${c}"><span class="sr-only">Eserleku hutsa</span>Hutsik<button class="blockBtn" data-blkon="${r}:${c}" title="Eserlekua blokeatu (ezin da erabili)" aria-label="Eserlekua blokeatu"><span aria-hidden="true">🚫</span></button></div>`;
       const st = rel.get(id);
       const nb = {
         T: r>0 ? grid[r-1]?.[c] : null,
         B: r<grid.length-1 ? grid[r+1]?.[c] : null,
-        L: (c>0 && hAdjC(c-1)) ? row[c-1] : null,
-        R: (c<row.length-1 && hAdjC(c)) ? row[c+1] : null,
+        L: (c>0) ? row[c-1] : null,
+        R: (c<row.length-1) ? row[c+1] : null,
       };
       const style = `border-top-color:${nb.T?colorFor(classify(id,nb.T)):'transparent'};`+
                     `border-bottom-color:${nb.B?colorFor(classify(id,nb.B)):'transparent'};`+
@@ -1576,7 +1667,7 @@ function renderSeating(){
         : `<div class="giv" style="font-size:13px">${esc(st.name)}</div>`;
       const frontBadge = st.front ? `<div class="frontbadge ${r!==0?'miss':''}" title="Lehen lerroan behar du" aria-label="Lehen lerroan eseri behar du"><span aria-hidden="true">📌1</span></div>` : '';
       const ariaName = `${esc(st.name)}${st.front?', lehen lerrokoa':''}${locked?', ainguratuta':''}`;
-      return `${aisle}<div class="seat ${locked?'locked':''}" role="button" tabindex="0" data-r="${r}" data-c="${c}" data-id="${id}" style="${style}" title="${esc(st.name)}" aria-label="${ariaName}. Hautatu mugitzeko edo trukatzeko.">
+      return `<div class="seat ${locked?'locked':''}" role="button" tabindex="0" data-r="${r}" data-c="${c}" data-id="${id}" style="${style}" title="${esc(st.name)}" aria-label="${ariaName}. Hautatu mugitzeko edo trukatzeko.">
         ${frontBadge}
         <button class="lockbtn" title="${locked?'Aingura kendu':'Ainguratu (tokian finkatu)'}" aria-label="${esc(st.name)}: ${locked?'aingura kendu':'tokian ainguratu'}" data-lock="${id}"><span aria-hidden="true">${locked?'🔒':'🔓'}</span></button>
         <div class="label">${label}</div>
@@ -1634,15 +1725,15 @@ let drag = null;
 function toggleBlockSeat(key, block){
   const g = G();
   if(block){
-    // Blokeatzeak eserlekuak faltan uzten baditu, ensureSeating-ek errenkadak zabalduko
+    // Blokeatzeak eserlekuak faltan uzten baditu, ensureSeating-ek errenkadak luzatuko
     // lituzke eta mapak ez luke gela erreala isladatuko. Hobe da ez egitea eta esatea.
-    const rs = rowSeatsOf(g);
-    const libre = rs.reduce((a,b)=>a+b,0) - (g.blockedSeats||[]).length - 1;
+    const plan = planOf(g);
+    const libre = deskCount(plan) - (g.blockedSeats||[]).length - 1;
     if(libre < g.students.length){
       toast(`⚠️ Orduan ${g.students.length - libre} eserleku faltako lirateke. Handitu gela lehenik («🪑 Gelaren egitura»).`);
       return;
     }
-    if(!g.rowSeats?.length) g.rowSeats = [...rs]; // auto-modua gauzatu
+    if(!g.plan?.length) g.plan = [...plan]; // auto-modua gauzatu
     g.blockedSeats = g.blockedSeats || [];
     g.blockedSeats.push(key);
     toast('🚫 Eserlekua blokeatuta — egin klik berriro desblokeatzeko.');
@@ -2833,7 +2924,7 @@ function computeSozioStats(){
   const sugg = [];
   g.seating.forEach((row,r)=>row.forEach((id,c)=>{
     if(!id) return;
-    const R = (c<row.length-1 && hAdjC(c)) ? row[c+1] : null;
+    const R = (c<row.length-1) ? row[c+1] : null;
     const B = r<g.seating.length-1 ? g.seating[r+1]?.[c] : null;
     for(const nb of [R,B]) if(nb && classify(id,nb)==='red' && sugg.length<4)
       sugg.push(`↔️ <b>${esc(givOf(name(id)))}</b> eta <b>${esc(givOf(name(nb)))}</b> ez daude eroso elkarrekin eta ondoan eserita daude — komeni da banatzea.`);
@@ -3167,7 +3258,12 @@ const REPORT_HINTS = {
   full: '🔒 Tutore eta orientatzailearentzat soilik: soziometria-analisi osoa, ikasle-izenez. Ez zabaldu.',
 };
 function reportPlanTable(g){
-  return g.seating.map((row,r)=>'<tr>'+row.map((id,c)=>{
+  const plan = planOf(g);
+  const colEmpty = Array.from({length:plan[0].length}, (_,c)=>plan.every(p=>p[c] !== '1'));
+  return g.seating.map((row,r)=>!plan[r]?.includes('1')
+    ? `<tr class="gapRow"><td class="gap" colspan="${row.length}"></td></tr>`
+    : '<tr>'+row.map((id,c)=>{
+    if(plan[r][c] !== '1') return `<td class="gap${colEmpty[c] ? ' nar' : ''}"></td>`;
     if(BLK.has(r+':'+c)) return '<td class="blk">✕</td>';
     if(!id) return '<td class="emp"></td>';
     const s = rel.get(id);
@@ -3325,7 +3421,7 @@ $('#templateHeroBtn').addEventListener('click', ()=>$('#templateBtn').click());
 $('#clearDataBtn').addEventListener('click', ()=>{
   const g = G();
   if(!confirm(`"${g.name}" taldeko datu GUZTIAK ezabatu nahi dituzu? (ikasleak, nahiak, mapa...)`)) return;
-  Object.assign(g, {students:[], seating:[], locked:[], pending:[], keepApart:[], blockedSeats:[], rowSeats:null, optimized:false, touched:false});
+  Object.assign(g, {students:[], seating:[], locked:[], pending:[], keepApart:[], blockedSeats:[], plan:null, optimized:false, touched:false});
   delete histories[g.id];
   refreshAll();
   toast('🧹 Taldea garbituta — hutsetik has zaitezke.');
@@ -3354,7 +3450,7 @@ function showHelp(){
 
       <h4>3 · Mapa sortu eta findu</h4>
       <ul>
-        <li><b>🪑 Gelaren egitura:</b> errenkada kopurua, mahaiak (jarraian, binaka, 3/4/5eko uharteak).</li>
+        <li><b>🪑 Gelaren egitura:</b> margotu gela lauki-sare batean — mahaiak nahi duzun tokian (adib. 3ko bat eta 2ko hiru, uharteak, U forma). Hutsuneak pasabideak dira.</li>
         <li><b>✨ Sortu lehen proposamena</b> — algoritmoak banaketa optimoa kalkulatzen du.</li>
         <li><b>Findu eskuz:</b> arrastatu ikasleak, edo egin klik batean (aukeratu) eta beste batean (mugitu/trukatu). Teklatuz ere bai: Tab + Enter.</li>
         <li><b>🔒 Ainguratu</b> ikasle bat tokian; <b>🚫 blokeatu</b> erabili ezin diren eserlekuak; <b>🚫 banandu</b> bikote jakinak (tutorearen erabakia).</li>
@@ -3497,87 +3593,173 @@ function showTab(name){
 $('#layoutBtn').addEventListener('click', openLayoutModal);
 function openLayoutModal(){
   const g = G();
-  let rs = [...rowSeatsOf(g)];
-  let gs = g.groupSize || 0;
+  ensureSeating(g);
   const n = g.students.length;
+  const src = planOf(g);
+  // Oihala planoa baino handiagoa da, inguruan mahaiak gehitu ahal izateko. Gordetzean ertz hutsak mozten dira.
+  const ROWS = Math.max(14, src.length+2), COLS = Math.max(22, src[0].length+2);
+  const offR = 1, offC = Math.max(1, Math.floor((COLS - src[0].length)/2));
+  const blank = () => Array.from({length:ROWS}, ()=>Array(COLS).fill(0));
+  let cv = blank();
+  src.forEach((p,r)=>[...p].forEach((ch,c)=>{ if(ch==='1') cv[r+offR][c+offC] = 1; }));
+  const blkCv = new Set((g.blockedSeats||[]).map(k=>{
+    const [r,c] = k.split(':').map(Number);
+    return (r+offR)+':'+(c+offC);
+  }));
+  let tplRows = Math.min(10, Math.max(1, src.filter(p=>p.includes('1')).length));
+  let lastTpl = null;
   openModal(`<div id="layoutWrap">
     <h3>🪑 Gelaren egitura</h3>
-    <p class="desc">Zehaztu zenbat errenkada eta zenbat mahai errenkada bakoitzean — zure gela errealaren arabera. 1. errenkada arbelatik gertuen dagoena da.</p>
-    <div class="mapRow"><label>Mahaien taldekatzea:</label>
-      <label><input type="radio" name="lgs" value="0" ${gs===0?'checked':''}> Jarraian</label>
-      <label><input type="radio" name="lgs" value="2" ${gs===2?'checked':''}> Binaka</label>
-      <label><input type="radio" name="lgs" value="3" ${gs===3?'checked':''}> 3ko uharteak</label>
-      <label><input type="radio" name="lgs" value="4" ${gs===4?'checked':''}> 4ko uharteak</label>
-      <label><input type="radio" name="lgs" value="5" ${gs===5?'checked':''}> 5eko uharteak</label>
+    <p class="desc">Margotu zure gela: egin klik laukietan (edo arrastatu) mahaiak <b>jartzeko edo kentzeko</b>.
+      Elkar ukitzen duten mahaiak elkarrekin daude; tarte huts bat <b>pasabidea</b> da. Arbela goian dago.</p>
+    <div class="mapRow"><label>Abiapuntu azkarra:</label>
+      <button type="button" class="tplBtn" data-tpl="0">Jarraian</button>
+      <button type="button" class="tplBtn" data-tpl="2">Binaka</button>
+      <button type="button" class="tplBtn" data-tpl="3">Hirunaka</button>
+      <button type="button" class="tplBtn" data-tpl="4">4ko taldeak</button>
+      <button type="button" class="tplBtn" data-tpl="u">U forma</button>
     </div>
-    <div class="mapRow"><label>Errenkada kopurua:</label>
-      <button class="stepBtn" id="rowMinus">−</button>
-      <span class="seatCount" id="rowCount">${rs.length}</span>
-      <button class="stepBtn" id="rowPlus">+</button>
+    <div class="mapRow"><label>Txantiloiaren errenkadak:</label>
+      <button type="button" class="stepBtn" id="rowMinus" aria-label="Errenkada bat gutxiago">−</button>
+      <span class="seatCount" id="rowCount">${tplRows}</span>
+      <button type="button" class="stepBtn" id="rowPlus" aria-label="Errenkada bat gehiago">+</button>
+      <div style="flex:1"></div>
+      <button type="button" class="tplBtn" id="peClear">🧹 Garbitu dena</button>
     </div>
-    <div id="rowList"></div>
-    <div class="miniPrev" id="miniPrev"></div>
+    <div class="planEdWrap"><div class="planEdIn">
+      <div class="peBoard">ARBELA</div>
+      <div class="planEd" id="planEd" style="grid-template-columns:repeat(${COLS},22px)"></div>
+    </div></div>
     <div class="seatTally" id="seatTally"></div>
     <div class="foot">
       <button class="btn gray" onclick="closeModal()">Utzi</button>
       <button class="btn green" id="layoutSave">💾 Aplikatu</button>
     </div>
   </div>`);
-  const redraw = ()=>{
-    $('#rowCount').textContent = rs.length;
-    $('#rowList').innerHTML = rs.map((len,i)=>`
-      <div class="layoutRow">
-        <span class="rlabel">${i+1}. errenkada ${i===0?'🧑‍🏫':''}</span>
-        <button class="stepBtn" data-rm="${i}">−</button>
-        <span class="seatCount">${len}</span>
-        <button class="stepBtn" data-rp="${i}">+</button>
-      </div>`).join('');
-    $('#miniPrev').innerHTML = rs.map(len=>{
-      let cells='';
-      for(let c=0;c<len;c++){
-        if(gs>0 && c>0 && c%gs===0) cells += '<div class="ma"></div>';
-        cells += '<div class="ms"></div>';
-      }
-      return `<div class="mr">${cells}</div>`;
-    }).join('');
-    const blocked = (g.blockedSeats||[]).filter(k=>{
-      const [r,c] = k.split(':').map(Number);
-      return r < rs.length && c < rs[r];
-    }).length;
-    const total = rs.reduce((a,b)=>a+b,0) - blocked;
+  const ed = $('#planEd');
+  const tally = ()=>{
+    let desks = 0, blocked = 0;
+    cv.forEach((row,r)=>row.forEach((v,c)=>{ if(v){ desks++; if(blkCv.has(r+':'+c)) blocked++; } }));
+    const total = desks - blocked;
     const blkTxt = blocked ? ` (${blocked} blokeatuta kenduta)` : '';
     const t = $('#seatTally');
-    if(total >= n){
+    if(desks && total >= n){
       t.className='seatTally ok';
       t.textContent = `✅ ${total} eserleku erabilgarri${blkTxt} · ${n} ikasle` + (total>n ? ` (${total-n} hutsik geldituko dira)` : '');
       $('#layoutSave').disabled = false;
     } else {
       t.className='seatTally ko';
-      t.textContent = `⚠️ ${total} eserleku erabilgarri bakarrik${blkTxt}, eta ${n} ikasle — ${n-total} falta dira`;
+      t.textContent = desks
+        ? `⚠️ ${total} eserleku erabilgarri bakarrik${blkTxt}, eta ${n} ikasle — ${n-total} falta dira`
+        : '⚠️ Ez dago mahairik — margotu gutxienez bat';
       $('#layoutSave').disabled = true;
     }
   };
-  $('#layoutWrap').addEventListener('click', e=>{
-    const rm = e.target.closest('[data-rm]'), rp = e.target.closest('[data-rp]');
-    if(e.target.id==='rowMinus'){ if(rs.length>1) rs.pop(); else return; }
-    else if(e.target.id==='rowPlus'){ if(rs.length<10) rs.push(rs[rs.length-1]||4); else return; }
-    else if(rm){ if(rs[+rm.dataset.rm]>1) rs[+rm.dataset.rm]--; else return; }
-    else if(rp){ if(rs[+rp.dataset.rp]<12) rs[+rp.dataset.rp]++; else return; }
-    else return;
-    redraw();
+  const draw = ()=>{
+    $('#rowCount').textContent = tplRows;
+    ed.innerHTML = cv.map((row,r)=>row.map((v,c)=>
+      `<button type="button" class="pc${v?' on':''}${blkCv.has(r+':'+c)?' blk':''}" data-pr="${r}" data-pc="${c}" aria-pressed="${v?'true':'false'}" aria-label="${r+1}. errenkada, ${c+1}. zutabea"></button>`
+    ).join('')).join('');
+    tally();
+  };
+  const setCell = (b, v)=>{
+    const r = +b.dataset.pr, c = +b.dataset.pc;
+    if(cv[r][c] === v) return;
+    cv[r][c] = v;
+    b.classList.toggle('on', !!v);
+    b.setAttribute('aria-pressed', v ? 'true' : 'false');
+    tally();
+  };
+  const applyTpl = kind=>{
+    const need = Math.max(1, n);
+    const rows = [];
+    if(kind === 'u'){
+      // U forma, arbelara irekita: bi beso eta atzeko errenkada osoa
+      let w = Math.min(COLS-2, Math.max(4, Math.ceil(need/3)+1));
+      let d = Math.max(2, Math.ceil((need-w)/2)+1);
+      if(d > ROWS-offR){ d = ROWS-offR; w = Math.min(COLS-2, Math.max(w, need-2*(d-1))); }
+      for(let r=0;r<d;r++) rows.push(r===d-1 ? '1'.repeat(w) : '1'+'0'.repeat(w-2)+'1');
+    } else {
+      const gs = +kind;
+      while(tplRows < 10 && rowPattern(Math.ceil(need/tplRows), gs).length > COLS) tplRows++;
+      const per = Math.ceil(need/tplRows);
+      for(let r=0;r<tplRows;r++) rows.push(rowPattern(per, gs));
+    }
+    const w = Math.max(...rows.map(p=>p.length));
+    const c0 = Math.max(0, Math.min(offC, COLS-w));
+    cv = blank();
+    rows.forEach((p,r)=>[...p].forEach((ch,c)=>{ if(ch==='1' && r+offR<ROWS && c+c0<COLS) cv[r+offR][c+c0] = 1; }));
+    lastTpl = kind;
+    draw();
+  };
+  // Margotzea: lehen laukiak erabakitzen du (jarri ala kendu), eta arrastatzean berdin jarraitzen du
+  let paintMode = null, last = null;
+  const cellAt = el => { const b = el?.closest?.('.pc'); return b && ed.contains(b) ? b : null; };
+  ed.addEventListener('pointerdown', e=>{
+    const b = cellAt(e.target); if(!b) return;
+    e.preventDefault();
+    paintMode = cv[+b.dataset.pr][+b.dataset.pc] ? 0 : 1;
+    setCell(b, paintMode);
+    last = [+b.dataset.pr, +b.dataset.pc];
   });
-  document.querySelectorAll('input[name=lgs]').forEach(r=>r.addEventListener('change', ()=>{
-    gs = +document.querySelector('input[name=lgs]:checked').value;
-    redraw();
-  }));
+  ed.addEventListener('pointermove', e=>{
+    if(paintMode === null) return;
+    if(!e.buttons){ paintMode = null; return; }
+    const b = cellAt(document.elementFromPoint(e.clientX, e.clientY));
+    if(!b) return;
+    // Sagua azkar mugitzean laukiak salta daitezke: aurreko laukitik honaino bete
+    const r1 = +b.dataset.pr, c1 = +b.dataset.pc, [r0,c0] = last || [r1,c1];
+    const steps = Math.max(Math.abs(r1-r0), Math.abs(c1-c0), 1);
+    for(let i=1;i<=steps;i++){
+      const r = Math.round(r0 + (r1-r0)*i/steps), c = Math.round(c0 + (c1-c0)*i/steps);
+      const el = ed.querySelector(`[data-pr="${r}"][data-pc="${c}"]`);
+      if(el) setCell(el, paintMode);
+    }
+    last = [r1,c1];
+  });
+  for(const ev of ['pointerup','pointercancel']) ed.addEventListener(ev, ()=>{ paintMode = null; });
+  // Teklatuz (Enter/Zuriunea): saguaren klikak pointerdown-ek kudeatzen ditu jada
+  ed.addEventListener('click', e=>{
+    if(e.detail !== 0) return;
+    const b = cellAt(e.target); if(b) setCell(b, cv[+b.dataset.pr][+b.dataset.pc] ? 0 : 1);
+  });
+  $('#layoutWrap').addEventListener('click', e=>{
+    const tpl = e.target.closest('[data-tpl]');
+    if(tpl){ applyTpl(tpl.dataset.tpl); return; }
+    if(e.target.id==='peClear'){ cv = blank(); lastTpl = null; draw(); return; }
+    if(e.target.id==='rowMinus'){ if(tplRows>1) tplRows--; else return; }
+    else if(e.target.id==='rowPlus'){ if(tplRows<10) tplRows++; else return; }
+    else return;
+    if(lastTpl !== null && lastTpl !== 'u') applyTpl(lastTpl);
+    else $('#rowCount').textContent = tplRows;
+  });
   $('#layoutSave').addEventListener('click', ()=>{
-    pushHistory();
-    g.rowSeats = rs; g.groupSize = gs;
+    let minR=ROWS, maxR=-1, minC=COLS, maxC=-1;
+    cv.forEach((row,r)=>row.forEach((v,c)=>{
+      if(v){ minR=Math.min(minR,r); maxR=Math.max(maxR,r); minC=Math.min(minC,c); maxC=Math.max(maxC,c); }
+    }));
+    if(maxR < 0) return;
+    const plan = [];
+    for(let r=minR;r<=maxR;r++) plan.push(cv[r].slice(minC, maxC+1).join(''));
+    // Ikasleak eta blokeoak leku berean geratzen dira (mahaia oraindik existitzen bada)
+    const dr = offR-minR, dc = offC-minC;
+    pushHistory(true);
+    const seating = plan.map(p=>Array(p.length).fill(null));
+    let moved = 0;
+    g.seating.forEach((row,r)=>row.forEach((id,c)=>{
+      if(!id) return;
+      if(plan[r+dr]?.[c+dc] === '1') seating[r+dr][c+dc] = id; else moved++;
+    }));
+    g.blockedSeats = [...blkCv].map(k=>k.split(':').map(Number))
+      .map(([r,c])=>[r-minR, c-minC])
+      .filter(([r,c])=>plan[r]?.[c] === '1')
+      .map(([r,c])=>r+':'+c);
+    g.plan = plan; g.seating = seating;
     closeModal();
     ensureSeating(g); renderSeating(); save();
-    toast('Gelaren egitura aplikatuta ✓ — sakatu ✨ berriro optimizatzeko.');
+    toast('Gelaren egitura aplikatuta ✓' + (moved ? ` — ${moved} ikasle lekuz aldatu d${moved===1?'a':'ira'} (mahaia kendu da).` : '') + ' Sakatu ✨ berriro optimizatzeko.');
   });
-  redraw();
+  draw();
 }
 $('#generateBtn').addEventListener('click', optimize);
 $('#undoBtn').addEventListener('click', undo);
@@ -3606,7 +3788,7 @@ window.__probak = {
   get state(){ return state; }, G, uid, newGroup,
   keyFull, splitSurGiv, parseDelimited, guessMapping, splitCellNames,
   sanitizeGroup, mergeWithStored, migrateGroup, readStored, save, load,
-  computeSociometric, computeMetrics, rowSeatsOf, nameOf, optimize,
+  computeSociometric, computeMetrics, planOf, migrateLayout, ensureSeating, nameOf, optimize,
   openMappingModal, closeModal, refreshAll, toggleBlockSeat, readGrid,
   layoutDiana, dianaEraztuna, spreadAngles, renderDiana, LS_KEY,
 };
