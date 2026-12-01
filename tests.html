@@ -183,6 +183,10 @@ group('Gelaxka batean izen bat ala bi (P5)', () => {
   test('puntu eta komak beti banatzen du', () => {
     eq(A.splitCellNames('A; B; C', () => false), ['A','B','C']);
   });
+  test('zerrendan ez dagoen ikasle batek ez ditu besteak hausten  ← akats zaharra', () => {
+    eq(A.splitCellNames('Ayestaran Fraile, Oier, Agirre, June, Lasa, Maddi', komarekin),
+       ['Ayestaran Fraile, Oier','Agirre, June','Lasa, Maddi']);
+  });
 });
 
 group('Fitxategien kodeketa', () => {
@@ -217,6 +221,16 @@ group('Zutabeen igarpena', () => {
     eq(g.full, 2, 'izen-zutabea');
     eq(g.likesCols, [3], 'BAI zutabea');
     eq(g.dislikesCols, [4], 'EZ zutabea');
+  });
+  test('«Aukeratu 3 izen» galdera ez da izen-zutabea  ← akats zaharra', () => {
+    const g = A.guessMapping([[ 'Marca temporal','Zeure burua',
+      'Noren ondoan ondo egongo zinateke eserita gelan? Aukeratu 3 izen.',
+      'Noren ondoan ez zinateke gustora eserita egongo gelan? Aukeratu 2 izen.',
+      'Gelako kokapena: zein leku lehenesten duzu?' ]]);
+    eq(g.full, 1, 'izen-zutabea');
+    eq(g.giv, -1, 'izen-zutabe gehigarririk ez');
+    eq(g.likesCols, [2], 'BAI zutabea');
+    eq(g.dislikesCols, [3], 'EZ zutabea');
   });
 });
 

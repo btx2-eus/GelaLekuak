@@ -2194,15 +2194,17 @@ function guessMapping(grid){
   const header = (grid[0]||[]).map(h=>normCore(h));
   const find = re => header.findIndex(h=>re.test(h));
   const looksHeader = header.some(h=>/izen|abizen|nahi|bai|\bez\b|name|aukeratu|eseri|nor zara|ni naiz/.test(h));
-  let full = find(/izen[- ]?abizen|izena eta abizena|izen osoa|nor zara|ni naiz|nombre y apellido|alumno/);
+  let full = find(/izen[- ]?abizen|izena eta abizena|izen osoa|nor zara|ni naiz|zeure burua|zure burua|zure izena|nombre y apellido|alumno/);
   let sur  = find(/^abizen|abizenak|apellido/);
-  let giv  = (()=>{ for(let i=0;i<header.length;i++){ if(i!==full && i!==sur && /izen/.test(header[i]) && !/abizen|erabiltzaile|helbide/.test(header[i])) return i; } return -1; })();
+  // Galdera-zutabeak ("Aukeratu 3 izen", "Noren ondoan...") ez dira izen-zutabeak, nahiz eta "izen" hitza izan
+  const isQuestion = h => /aukeratu|noren|norekin|ondoan|eseri|gustura|gustora|nahi /.test(h);
+  let giv  = (()=>{ for(let i=0;i<header.length;i++){ if(i!==full && i!==sur && /izen/.test(header[i]) && !/abizen|erabiltzaile|helbide/.test(header[i]) && !isQuestion(header[i])) return i; } return -1; })();
   // Aukera-zutabe guztiak (BAI eta EZ) detektatu — Google Forms-ek galdera bakoitza zutabe batean jartzen du
   const likesCols=[], dislikesCols=[];
   header.forEach((h,i)=>{
     if(i===full || i===sur || i===giv || isMetaHeader(h)) return;
     const dislike = /\bez\b|ez esertz|ez zenuke|ez nuke|norekin ez|saihestu|evitar|no sentar|rechaz/.test(h);
-    const like = /eseri nahi|nahi duzun|norekin bai|\bbai\b|nahiago|gustura|gustora|gustaria|sentarse|elegir.*sentar/.test(h);
+    const like = /eseri nahi|nahi duzun|norekin bai|\bbai\b|nahiago|gustura|gustora|gustaria|ondoan ondo|ondo egongo|norekin egon|sentarse|elegir.*sentar/.test(h);
     if(dislike) dislikesCols.push(i);
     else if(like) likesCols.push(i);
   });
@@ -2310,17 +2312,20 @@ function splitCellNames(cell, tryResolve){
     if(tryResolve(parts[0]) && tryResolve(parts[1])) return parts;
     return [txt];
   }
-  // Zati bikoiti gehiago = "Abizena, Izena, Abizena, Izena..." (koadroak, hainbat aukera)
-  if(parts.length>=4 && parts.length%2===0){
-    const pairs = [];
-    let allOk = true;
-    for(let i=0;i<parts.length;i+=2){
-      const nm = parts[i]+', '+parts[i+1];
-      if(tryResolve(nm)) pairs.push(nm); else { allOk=false; break; }
-    }
-    if(allOk) return pairs;
+  // Zati gehiago = "Abizena, Izena, Abizena, Izena..." (koadroak, hainbat aukera).
+  // Ezkerretik eskuinera: lehenik bikotea ("Abizena, Izena"), gero zati bakarra.
+  // Bikote bat ebazten ez bada (adib. galdetegia bete ez duen ikasle bat), bikote osoa
+  // gorde argitzeko — horrela ez dira gainerako izenak zatika hautsiko, eta
+  // "➕ Ikasle berri" erabil daiteke izen osoarekin.
+  const out = [];
+  let i = 0, anyOk = false;
+  while(i < parts.length){
+    const pair = i+1 < parts.length ? parts[i]+', '+parts[i+1] : null;
+    if(pair && tryResolve(pair)){ out.push(pair); i += 2; anyOk = true; continue; }
+    if(tryResolve(parts[i])){ out.push(parts[i]); i += 1; anyOk = true; continue; }
+    if(pair){ out.push(pair); i += 2; } else { out.push(parts[i]); i += 1; }
   }
-  return parts;
+  return anyOk ? out : parts;
 }
 
 function applyMapping(grid, m){
