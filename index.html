@@ -331,6 +331,7 @@ body.dragging .seat.glow-g, body.dragging .seat.glow-r, body.dragging .seat.drag
   background:#12201f; color:#fff; font-size:10.5px; font-weight:800; letter-spacing:2px;
   text-align:center; border-radius:5px; padding:3px; margin-bottom:8px;
 }
+.planEd + .peBoard{margin:8px 0 0}
 .planEd{display:grid; gap:3px; touch-action:none; user-select:none; -webkit-user-select:none}
 .pc{
   width:22px; height:17px; padding:0; border-radius:3px; border:1px dashed #c3cfcc;
@@ -3626,10 +3627,13 @@ function openLayoutModal(){
   }));
   let tplRows = Math.min(10, Math.max(1, src.filter(p=>p.includes('1')).length));
   let lastTpl = null;
+  // Irakaslearen ikuspegian editorea ere 180° biratuta marrazten da (datuak ez dira aldatzen)
+  const tview = g.teacherView !== false;
+  const board = '<div class="peBoard">ARBELA · IRAKASLEA</div>';
   openModal(`<div id="layoutWrap">
     <h3>🪑 Gelaren egitura</h3>
     <p class="desc">Margotu zure gela: egin klik laukietan (edo arrastatu) mahaiak <b>jartzeko edo kentzeko</b>.
-      Elkar ukitzen duten mahaiak elkarrekin daude; tarte huts bat <b>pasabidea</b> da. Arbela goian dago.</p>
+      Elkar ukitzen duten mahaiak elkarrekin daude; tarte huts bat <b>pasabidea</b> da. ${tview ? 'Arbela <b>behean</b> dago: zure mahaitik ikusten duzun bezala.' : 'Arbela goian dago.'}</p>
     <div class="mapRow"><label>Abiapuntu azkarra:</label>
       <button type="button" class="tplBtn" data-tpl="0">Jarraian</button>
       <button type="button" class="tplBtn" data-tpl="2">Binaka</button>
@@ -3645,8 +3649,9 @@ function openLayoutModal(){
       <button type="button" class="tplBtn" id="peClear">🧹 Garbitu dena</button>
     </div>
     <div class="planEdWrap"><div class="planEdIn">
-      <div class="peBoard">ARBELA</div>
+      ${tview ? '' : board}
       <div class="planEd" id="planEd" style="grid-template-columns:repeat(${COLS},22px)"></div>
+      ${tview ? board : ''}
     </div></div>
     <div class="seatTally" id="seatTally"></div>
     <div class="foot">
@@ -3675,9 +3680,10 @@ function openLayoutModal(){
   };
   const draw = ()=>{
     $('#rowCount').textContent = tplRows;
-    ed.innerHTML = cv.map((row,r)=>row.map((v,c)=>
+    const cells = cv.map((row,r)=>row.map((v,c)=>
       `<button type="button" class="pc${v?' on':''}${blkCv.has(r+':'+c)?' blk':''}" data-pr="${r}" data-pc="${c}" aria-pressed="${v?'true':'false'}" aria-label="${r+1}. errenkada, ${c+1}. zutabea"></button>`
-    ).join('')).join('');
+    ));
+    ed.innerHTML = (tview ? cells.map(row=>row.reverse()).reverse() : cells).map(row=>row.join('')).join('');
     tally();
   };
   const setCell = (b, v)=>{
