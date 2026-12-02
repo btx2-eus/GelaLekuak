@@ -305,7 +305,10 @@ body.dragging .seat.glow-g, body.dragging .seat.glow-r, body.dragging .seat.drag
 /* Gelaren egitura */
 .aisle{width:26px; flex:none}          /* zutabe osoa hutsik: pasabide estua */
 .seatGap{width:var(--w); flex:none}    /* mahairik gabeko gelaxka (beste errenkadetan mahaia dago) */
-.grid .row.rowGap{height:14px}         /* errenkada osoa hutsik: pasabidea */
+.grid .row.rowGap{height:14px}
+/* Irakaslearen ikuspegia: gela 180° biratuta — arbela behean, lehen errenkada beheko aldean, ezker-eskuin alderantziz */
+#view-gela.tview #seatGrid{flex-direction:column-reverse}
+#view-gela.tview #seatGrid .row{flex-direction:row-reverse}         /* errenkada osoa hutsik: pasabidea */
 .layoutRow{display:flex; align-items:center; gap:10px; margin-bottom:6px; font-size:14px}
 .layoutRow .rlabel{min-width:110px; font-weight:700}
 .stepBtn{
@@ -578,6 +581,7 @@ details summary:hover{filter:brightness(.97)}
 .planTbl td small{display:block; font-weight:500; font-size:9px; color:var(--muted)}
 .planTbl td.emp{background:transparent}
 .planTbl td.gap{border:none; background:transparent; min-width:0}
+.planTbl td.boardRow{background:var(--ink); color:#fff; font-weight:700; letter-spacing:.12em; font-size:11px; padding:6px}
 .planTbl td.gap.nar{width:12px; padding:0}
 .planTbl tr.gapRow td{height:9px; padding:0}
 .planTbl td.blk{background:repeating-linear-gradient(45deg,#e3e9e7,#e3e9e7 6px,#d4ddda 6px,#d4ddda 12px); color:#8aa39d}
@@ -665,6 +669,7 @@ textarea#pasteArea{width:100%; min-height:180px; font-family:ui-monospace,monosp
     padding:9px; background:#fff; color:#111; border:2px solid #111;
     border-radius:2px; font-size:13px; letter-spacing:0;
   }
+  #view-gela.tview #arbela{margin:12px 0 0}
   #seatGrid{
     width:var(--print-grid-width); max-width:100%; padding:0; gap:9px;
     overflow:visible; break-inside:avoid;
@@ -934,6 +939,7 @@ textarea#pasteArea{width:100%; min-height:180px; font-family:ui-monospace,monosp
     <button class="btn gray" id="undoBtn" disabled>↩️ Desegin</button>
     <button class="btn outline" id="conflictsBtn">⚠️ Ikusi gatazkak</button>
     <div style="flex:1"></div>
+    <button class="btn outline" id="viewFlipBtn" title="Aldatu mapa nondik ikusten den"></button>
     <button class="btn outline" id="layoutBtn">🪑 Gelaren egitura <span id="layoutSummary" style="font-weight:600; font-size:12.5px"></span></button>
     <button class="btn outline" id="printBtn" disabled>🖨️ Inprimatu / PDF</button>
   </div>
@@ -1618,6 +1624,13 @@ function renderSeating(){
   ensureSeating(g);
   const grid = g.seating;
   const lockedSet = new Set(g.locked);
+  const tview = g.teacherView !== false;
+  $('#view-gela').classList.toggle('tview', tview);
+  if(tview) $('#seatGrid').after($('#arbela')); else $('#seatGrid').before($('#arbela'));
+  $('#arbela').lastChild.textContent = tview ? '\u00a0ARBELA · IRAKASLEA (zure mahaitik ikusita)' : '\u00a0ARBELA · IRAKASLEA';
+  $('#viewFlipBtn').innerHTML = tview ? '🧑‍🏫 Irakaslearen ikuspegia' : '🎒 Ikasleen ikuspegia';
+  // Biratuta dagoenean, goiko bizilaguna behean marrazten da eta ezkerrekoa eskuinean
+  const side = tview ? {T:'bottom', B:'top', L:'right', R:'left'} : {T:'top', B:'bottom', L:'left', R:'right'};
   const plan = PLAN;
   // Zutabe osoa hutsik badago pasabide estu gisa marrazten da; bestela mahai baten zabalera gordetzen da
   const colEmpty = Array.from({length:plan[0].length}, (_,c)=>plan.every(p=>p[c] !== '1'));
@@ -1656,10 +1669,7 @@ function renderSeating(){
         L: (c>0) ? row[c-1] : null,
         R: (c<row.length-1) ? row[c+1] : null,
       };
-      const style = `border-top-color:${nb.T?colorFor(classify(id,nb.T)):'transparent'};`+
-                    `border-bottom-color:${nb.B?colorFor(classify(id,nb.B)):'transparent'};`+
-                    `border-left-color:${nb.L?colorFor(classify(id,nb.L)):'transparent'};`+
-                    `border-right-color:${nb.R?colorFor(classify(id,nb.R)):'transparent'};`;
+      const style = ['T','B','L','R'].map(k=>`border-${side[k]}-color:${nb[k]?colorFor(classify(id,nb[k])):'transparent'};`).join('');
       const locked = lockedSet.has(id);
       const parts = st.name.includes(',') ? st.name.split(',') : null;
       const label = parts
@@ -3265,15 +3275,18 @@ const REPORT_HINTS = {
 function reportPlanTable(g){
   const plan = planOf(g);
   const colEmpty = Array.from({length:plan[0].length}, (_,c)=>plan.every(p=>p[c] !== '1'));
-  return g.seating.map((row,r)=>!plan[r]?.includes('1')
+  const tview = g.teacherView !== false;
+  const rows = g.seating.map((row,r)=>!plan[r]?.includes('1')
     ? `<tr class="gapRow"><td class="gap" colspan="${row.length}"></td></tr>`
-    : '<tr>'+row.map((id,c)=>{
+    : '<tr>'+(tview ? (x=>x.reverse()) : (x=>x))(row.map((id,c)=>{
     if(plan[r][c] !== '1') return `<td class="gap${colEmpty[c] ? ' nar' : ''}"></td>`;
     if(BLK.has(r+':'+c)) return '<td class="blk">✕</td>';
     if(!id) return '<td class="emp"></td>';
     const s = rel.get(id);
     return `<td>${esc(givOf(s.name))}<small>${esc(s.name.includes(',') ? s.name.split(',')[0].trim() : '')}</small></td>`;
-  }).join('')+'</tr>').join('');
+  })).join('')+'</tr>');
+  const board = `<tr><td class="boardRow" colspan="${g.seating[0]?.length||1}">ARBELA · IRAKASLEA</td></tr>`;
+  return tview ? rows.reverse().join('')+board : board+rows.join('');
 }
 
 function renderReport(){
@@ -3343,7 +3356,7 @@ function renderReport(){
           ${notesHtml}
         </article>
       </div>
-      <h3 style="margin:18px 0 8px">🗺️ Gelako planoa (arbela goian)</h3>
+      <h3 style="margin:18px 0 8px">🗺️ Gelako planoa ${g.teacherView !== false ? '(irakaslearen mahaitik ikusita)' : '(ikasleen aldetik ikusita)'}</h3>
       <table class="planTbl">${planRows}</table>
       <div class="rFoot">Banaketa hau ez da ikasleak etiketatzeko tresna: tutorearen behaketan, taldearen ezagutzan eta ikaskuntza-giroaren zaintzan oinarritutako proposamen praktikoa da.<br>
       <span style="opacity:.8">GelaLekuak · Luken San Sebastián (luken@lasalledonostia.com) · CC BY-NC-SA 4.0</span></div>
@@ -3394,7 +3407,7 @@ function renderReport(){
           ${st.sugg.length ? `<ul class="iList">${st.sugg.map(s=>`<li>${s}</li>`).join('')}</ul>` : '<p class="rNote">Ez dago iradokizun berezirik — egoera orekatua.</p>'}
         </article>
       </div>
-      <h3 style="margin:18px 0 8px">🗺️ Gelako planoa (arbela goian)</h3>
+      <h3 style="margin:18px 0 8px">🗺️ Gelako planoa ${g.teacherView !== false ? '(irakaslearen mahaitik ikusita)' : '(ikasleen aldetik ikusita)'}</h3>
       <table class="planTbl">${planRows}</table>
       <div class="rFoot">🔐 Datu sentikorrak: soziograma-erantzunetan oinarritua. Erabili tutoretza/orientazio lanerako bakarrik; <b>ez partekatu ikasle, familia edo irakasle-talde zabalarekin</b>.<br>
       <span style="opacity:.8">GelaLekuak · Luken San Sebastián (luken@lasalledonostia.com) · CC BY-NC-SA 4.0</span></div>
@@ -3769,6 +3782,12 @@ function openLayoutModal(){
 $('#generateBtn').addEventListener('click', optimize);
 $('#undoBtn').addEventListener('click', undo);
 $('#printBtn').addEventListener('click', ()=>window.print());
+$('#viewFlipBtn').addEventListener('click', ()=>{
+  const g = G();
+  g.teacherView = g.teacherView === false;
+  save(); renderSeating();
+  toast(g.teacherView ? '🧑‍🏫 Irakaslearen ikuspegia: arbela behean' : '🎒 Ikasleen ikuspegia: arbela goian');
+});
 
 function refreshAll(){
   buildRel();
