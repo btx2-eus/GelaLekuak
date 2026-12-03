@@ -137,7 +137,9 @@ section.view.active{display:block}
   .nav{display:flex; flex-wrap:wrap; width:100%}
   .nav .tab{width:auto; grid-template-columns:auto auto auto; padding:8px 12px}
   .nav .tab small{display:none}
-  .sidefoot{margin:0; display:flex}
+  .sidefoot{margin:0; width:100%; display:flex; flex-wrap:wrap; gap:6px}
+  .sidefoot .iconbtn{flex:1 1 150px; justify-content:center}
+  .sidefoot .docLink{flex-basis:100%}
   main{padding:14px 12px 50px}
 }
 
@@ -238,7 +240,8 @@ input[type=text]:focus, textarea:focus{outline:2px solid var(--primary-soft); bo
   margin-bottom:16px; max-width:var(--gridw,900px);
 }
 .grid{display:flex; flex-direction:column; gap:12px; max-width:100%; overflow-x:auto; padding:12px 2px 16px}
-.grid .row{display:flex; gap:12px}
+.grid .row{display:flex; gap:12px; width:max-content}
+.grid .row > *{flex-shrink:0}   /* mahaiak ez dira estutzen: zutabeak lerrokatuta, eta planoa horizontalki korritzen da */
 .seat{
   position:relative; background:var(--paper);
   border:5px solid var(--neutral); border-radius:12px;
@@ -307,8 +310,7 @@ body.dragging .seat.glow-g, body.dragging .seat.glow-r, body.dragging .seat.drag
 .seatGap{width:var(--w); flex:none}    /* mahairik gabeko gelaxka (beste errenkadetan mahaia dago) */
 .grid .row.rowGap{height:14px}
 /* Irakaslearen ikuspegia: gela 180° biratuta — arbela behean, lehen errenkada beheko aldean, ezker-eskuin alderantziz */
-#view-gela.tview #seatGrid{flex-direction:column-reverse}
-#view-gela.tview #seatGrid .row{flex-direction:row-reverse}         /* errenkada osoa hutsik: pasabidea */
+         /* errenkada osoa hutsik: pasabidea */
 .layoutRow{display:flex; align-items:center; gap:10px; margin-bottom:6px; font-size:14px}
 .layoutRow .rlabel{min-width:110px; font-weight:700}
 .stepBtn{
@@ -434,6 +436,11 @@ body.dragging .seat.glow-g, body.dragging .seat.glow-r, body.dragging .seat.drag
 .stepBox.warn .sTxt span{color:#92400e; font-weight:700}
 @media(max-width:920px){#stepper{grid-template-columns:1fr}}
 
+.seatAlert{border-radius:12px; padding:11px 14px; margin:0 0 12px; font-size:14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+.seatAlert.bad{background:var(--red-soft); border:1.5px solid var(--red); color:#7a1c14}
+.seatAlert.warn{background:var(--yellow-soft); border:1.5px solid var(--yellow); color:#6b4506}
+.seatAlert .btn{margin-left:auto}
+
 /* Azalpenak: .xp = azalpenak/bide alternatiboak (piztuta bakarrik); .xs = bertsio garbia (itzalita bakarrik) */
 body:not(.xplain) .xp{display:none!important}
 body.xplain .xs{display:none!important}
@@ -537,6 +544,8 @@ details summary:hover{filter:brightness(.97)}
 .riskBadge.good{background:var(--green-soft); color:#166534}
 .riskBadge.warn{background:var(--yellow-soft); color:#92400e}
 .riskBadge.bad{background:var(--red-soft); color:#912018}
+.riskBadge.none{background:#eef1f3; color:var(--muted)}
+.covTxt{display:block; font-size:11.5px; color:var(--muted); font-weight:600; margin-top:2px}
 .insightCard{
   display:grid; grid-template-columns:42px 1fr; gap:12px; align-items:start;
   border:1px solid var(--line); border-radius:12px; padding:13px 14px; background:var(--paper);
@@ -763,7 +772,8 @@ textarea#pasteArea{width:100%; min-height:180px; font-family:ui-monospace,monosp
 
   <div class="sidefoot">
     <button class="iconbtn" id="exportBtn" title="Gorde datu guztiak fitxategi batean"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg> Gorde fitxategian</button>
-    <label class="iconbtn" style="cursor:pointer" title="Lehenago gordetako fitxategia kargatu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg> Berreskuratu<input type="file" id="importJsonInput" accept=".json"></label>
+    <button class="iconbtn" id="restoreBtn" type="button" title="Lehenago gordetako fitxategia kargatu" onclick="document.getElementById('importJsonInput').click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg> Berreskuratu</button>
+    <input type="file" id="importJsonInput" accept=".json" aria-hidden="true" tabindex="-1">
     <button class="iconbtn" id="helpBtn" title="Erabilera-gida"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg> Erabilera-gida</button>
     <button class="iconbtn" id="clearDataBtn" title="Talde honetako datu guztiak ezabatu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Garbitu datuak</button>
     <a class="docLink" href="eskuliburua.html" target="_blank" rel="noopener" title="Etapa-arduradun eta orientaziorako gida laburra">
@@ -988,6 +998,7 @@ textarea#pasteArea{width:100%; min-height:180px; font-family:ui-monospace,monosp
 
   <div id="selBar" class="no-print" style="display:none"></div>
   <div id="constraintBar" class="no-print"></div>
+  <div id="seatAlert" class="no-print" role="status"></div>
   <div class="metrics" id="metrics"></div>
   <div class="microTxt no-print xp">Algoritmoak proposatzen du; <b>tutoreak erabakitzen du</b>. Mapa hau abiapuntua da, ez azken epaia.</div>
   <div class="arbela" id="arbela"><span class="teacherIcon" aria-hidden="true">🧑‍🏫</span> &nbsp;ARBELA · IRAKASLEA</div>
@@ -1045,7 +1056,7 @@ textarea#pasteArea{width:100%; min-height:180px; font-family:ui-monospace,monosp
 
 <!-- ===================== MODALAK ===================== -->
 <div class="overlay" id="overlay">
-  <div class="modal" id="modalBox"></div>
+  <div class="modal" id="modalBox" role="dialog" aria-modal="true" tabindex="-1"></div>
 </div>
 
 <div id="toast" aria-live="polite"></div>
@@ -1115,6 +1126,7 @@ function migrateGroup(g){
   if(!('touched' in g)) g.touched = false;
   if(!('reportNotes' in g)) g.reportNotes = '';
   if(!('reportChecks' in g)) g.reportChecks = [];
+  if(!('reportShared' in g)) g.reportShared = '';
   return g;
 }
 /* Kanpoko taldeak (fitxategia, beste leiho bat, localStorage hondatua) balioztatu
@@ -1440,24 +1452,10 @@ function ensureSeating(g){
     return plan[r]?.[c] === '1';
   });
   const blk = new Set(g.blockedSeats);
-  if(blk.size && !g.plan?.length) g.plan = [...plan]; // auto-modua gauzatu, zabaldu ahal izateko
-  g._added = 0;
-  if(g.plan?.length){
-    // Mahai erabilgarri gutxiegi badaude, luzatu mahai gutxien dituzten errenkadak
-    const cnt = p => p.split('1').length - 1;
-    let total = deskCount(g.plan) - blk.size;
-    while(total < ids.length){
-      let i = -1;
-      g.plan.forEach((p,k)=>{ if(cnt(p) && (i < 0 || cnt(p) < cnt(g.plan[i]))) i = k; });
-      if(i < 0) i = 0;
-      const at = g.plan[i].lastIndexOf('1') + 1;
-      const row = g.plan[i].padEnd(at+1, '0');
-      g.plan[i] = row.slice(0,at) + '1' + row.slice(at+1);
-      total++; g._added++;   // zabaldu behar izan da: mapan abisatuko da
-    }
-    g.plan = padPlan(g.plan);
-    plan = g.plan;
-  }
+  if(blk.size && !g.plan?.length) g.plan = [...plan]; // auto-modua gauzatu, blokeoak gordetzeko
+  // Tutoreak marraztutako planoa gelaren benetako egitura da: ez da inoiz mahairik asmatzen.
+  // Ikasleak kabitzen ez badira, eserlekurik gabe geratzen dira eta mapan abisatzen da.
+  if(g.plan?.length){ g.plan = padPlan(g.plan); plan = g.plan; }
   const ok = (r,c) => plan[r][c] === '1' && !blk.has(r+':'+c);
   const old = g.seating || [];
   const placed = new Set();
@@ -1472,9 +1470,16 @@ function ensureSeating(g){
     for(let c=0;c<grid[r].length && free.length;c++)
       if(!grid[r][c] && ok(r,c)) grid[r][c] = free.shift();
   g.seating = grid;
+  g._unseated = free;   // lekurik gabe geratu direnak (planoa txikiegia)
   g.locked = (g.locked||[]).filter(id=>idSet.has(id));
   if(g === G()){ PLAN = plan; BLK = blk; }
 }
+
+/* Proposamena zertarako sortu zen: ikasleak + planoa + blokeoak. Aldatzen bada, berrikusi behar da. */
+function seatSig(g){
+  return [g.students.map(s=>s.id).sort().join(','), planOf(g).join('/'), [...(g.blockedSeats||[])].sort().join(',')].join('|');
+}
+const isStale = g => !!(g.optimized && g.optSig && g.optSig !== seatSig(g));
 
 /* layout=true: gelaren planoa ere gordetzen da (egitura aldatu aurretik), desegitean itzultzeko */
 function pushHistory(layout){
@@ -1576,6 +1581,7 @@ function optimize(){
 
     g.seating = best;
     g.optimized = true; g.touched = false;
+    ensureSeating(g); g.optSig = seatSig(g);
     renderSeating(); renderStepper(); save();
     btn.disabled = false;
     const m2 = computeMetrics();
@@ -1696,7 +1702,16 @@ function renderSeating(){
   const pats = new Set(usedRows.map(p=>(p.match(/1+/g)||[]).map(x=>x.length).join('+')));
   const patTxt = pats.size===1 ? ` (errenkadako ${[...pats][0]})` : '';
   $('#layoutSummary').textContent = `· ${deskCount(plan)} mahai · ${usedRows.length} errenkada${patTxt}`
-    + (g._added ? ` · ⚠️ ${g._added} eserleku gehitu dira automatikoki (denak kabitzeko)` : '');
+    ;
+  const uns = g._unseated || [];
+  const nm = id => esc(g.students.find(s=>s.id===id)?.name || '?');
+  $('#seatAlert').innerHTML = uns.length
+    ? `<div class="seatAlert bad">⚠️ <b>${uns.length} ikasle eserlekurik gabe</b>: ${uns.map(nm).join(' · ')}.
+        Gelan ${deskCount(plan) - BLK.size} eserleku erabilgarri daude eta ${g.students.length} ikasle.
+        <button class="btn outline" data-proxy="layoutBtn">🪑 Gehitu mahaiak</button></div>`
+    : isStale(g)
+    ? `<div class="seatAlert warn">🔄 Ikasle-zerrenda edo gelaren egitura aldatu da proposamena sortu ondoren. Berrikusi mapa edo sakatu <b>✨ Berrantolatu</b>.</div>`
+    : '';
 
   const html = grid.map((row,r)=>{
     if(!plan[r].includes('1')) return '<div class="row rowGap"></div>';
@@ -1725,10 +1740,11 @@ function renderSeating(){
         <div class="label">${label}</div>
         <div class="hintbadge" aria-hidden="true"></div>
       </div>`;
-    }).join('');
-    return `<div class="row">${cells}</div>`;
-  }).join('');
-  $('#seatGrid').innerHTML = html;
+    });
+    // Irakaslearen ikuspegia DOM ordenan biratzen da (ez CSSz): horrela korritze horizontalak bi muturrak hartzen ditu
+    return `<div class="row">${(tview ? cells.reverse() : cells).join('')}</div>`;
+  });
+  $('#seatGrid').innerHTML = (tview ? html.reverse() : html).join('');
   renderMetrics();
   renderReview();
 }
@@ -1969,7 +1985,10 @@ function renderStepper(){
   if(n){
     const m = computeMetrics();
     const issues = m.conf + (m.keepBad||0) + (m.frontBad||0);
-    s3 = !g.optimized ? ['todo', 'sortu gabe']
+    const nUns = (g._unseated||[]).length;
+    s3 = nUns ? ['warn', `${nUns} ikasle eserlekurik gabe`]
+      : !g.optimized ? ['todo', 'sortu gabe']
+      : isStale(g) ? ['warn', 'datuak aldatu dira: berrantolatu']
       : issues ? ['warn', `${issues} kontu berrikusteko`]
       : ['done', g.touched ? 'eskuz findua ✓' : 'prest ✓'];
   }
@@ -2151,8 +2170,35 @@ function openEditor(id){
 }
 
 /* ---------- Modal orokorra ---------- */
-function openModal(html){ $('#modalBox').innerHTML = html; $('#overlay').classList.add('open'); }
-function closeModal(){ $('#overlay').classList.remove('open'); }
+/* Leihoak teklatuz: fokua barrura sartu, Tab barruan mantendu, Esc-ek itxi eta fokua lehengo botoira itzuli */
+let modalReturn = null;
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([type=hidden]):not([type=file]), select, textarea, [tabindex]:not([tabindex="-1"])';
+const modalFocusables = () => [...$('#modalBox').querySelectorAll(FOCUSABLE)].filter(el=>el.offsetParent !== null);
+function openModal(html){
+  const ov = $('#overlay');
+  if(!ov.classList.contains('open')) modalReturn = document.activeElement;
+  $('#modalBox').innerHTML = html;
+  ov.classList.add('open');
+  // Deitzaileak elementu jakin bat fokatzen badu (adib. testu-eremua), hura errespetatu
+  setTimeout(()=>{ if(!$('#modalBox').contains(document.activeElement)) (modalFocusables()[0] || $('#modalBox')).focus(); }, 0);
+}
+function closeModal(){
+  $('#overlay').classList.remove('open');
+  const back = modalReturn; modalReturn = null;
+  // Beste leiho bat berehala irekitzen bada, fokua hartan geratzen da
+  setTimeout(()=>{ if(!$('#overlay').classList.contains('open') && back?.isConnected) back.focus(); }, 0);
+}
+document.addEventListener('keydown', e=>{
+  if(!$('#overlay').classList.contains('open')) return;
+  if(e.key === 'Escape'){ e.preventDefault(); closeModal(); return; }
+  if(e.key !== 'Tab') return;
+  const f = modalFocusables();
+  if(!f.length){ e.preventDefault(); return; }
+  const first = f[0], last = f[f.length-1];
+  if(!$('#modalBox').contains(document.activeElement)){ e.preventDefault(); first.focus(); }
+  else if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+  else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+});
 $('#overlay').addEventListener('click', e=>{ if(e.target.id==='overlay') closeModal(); });
 
 /* ---------- Inportazioa: fitxategia / itsatsi / txantiloia ---------- */
@@ -2972,10 +3018,16 @@ function computeSozioStats(){
   const m = computeMetrics();
   // Kohesio-adierazle orientagarria (ez epaia): ondo integratuen ehunekoa
   const needAttention = socio.groups.rejected.length + socio.groups.neglected.length;
-  const wellIntegrated = socio.n ? Math.round(100*(socio.n - needAttention)/socio.n) : 0;
-  const cohesion = wellIntegrated;
+  // Estaldura: zenbat ikaslek eman duten gutxienez nahi bat. Erdia baino gutxiagok erantzun badu,
+  // ez da adierazlerik ematen — zero erantzunekin "% 100 integratuak" esatea gezurra litzateke.
+  const nStu = g.students.length;
+  const responders = g.students.filter(s=>s.likes.length || s.dislikes.length).length;
+  const enough = nStu > 0 && responders >= 3 && responders/nStu >= 0.5;
+  const coverageTxt = `${responders}/${nStu} ikaslek erantzun dute`;
+  const cohesion = enough && socio.n ? Math.round(100*(socio.n - needAttention)/socio.n) : null;
   const attFrac = socio.n ? needAttention/socio.n : 0; // taldearen tamainarekiko proportzioan
-  const [riskTxt, riskCls] = (attFrac > 0.2 || m.conf >= 3) ? ['Arreta handia','bad']
+  const [riskTxt, riskCls] = !enough ? ['Datu nahikorik ez','none']
+    : (attFrac > 0.2 || m.conf >= 3) ? ['Arreta handia','bad']
     : (needAttention >= 1 || m.conf > 0) ? ['Arreta ertaina','warn'] : ['Egoera ona','good'];
 
   const sugg = [];
@@ -2986,7 +3038,7 @@ function computeSozioStats(){
     for(const nb of [R,B]) if(nb && classify(id,nb)==='red' && sugg.length<4)
       sugg.push(`↔️ <b>${esc(givOf(name(id)))}</b> eta <b>${esc(givOf(name(nb)))}</b> ez daude eroso elkarrekin eta ondoan eserita daude — komeni da banatzea.`);
   }));
-  for(const s of isolated.slice(0,3))
+  if(enough) for(const s of isolated.slice(0,3))
     sugg.push(`🌱 <b>${esc(s.name)}</b>k oraingoz ez du aukeraketa positiborik jaso — eseri harreman lasai baten ondoan eta zaindu taldekatzeetan.`);
   const posTotal = new Map(), confTotal = new Map();
   for(const s of g.students){
@@ -2998,11 +3050,20 @@ function computeSozioStats(){
   for(const s of bridges)
     sugg.push(`🌉 <b>${esc(s.name)}</b> ikasle "zubia" da (${posTotal.get(s.id)} lotura positibo) — baliagarria taldeak nahasteko.`);
 
-  return {name, stars, rejected, isolated, mutuals, cohesion, riskTxt, riskCls, sugg, bridges, m, posLinks, confLinks, socio};
+  return {name, stars, rejected, isolated, mutuals, cohesion, riskTxt, riskCls, sugg, bridges, m, posLinks, confLinks, socio, enough, responders, coverageTxt};
+}
+/* Adierazle-txartela: datu nahikorik ez badago, estaldura erakusten da, ez ehuneko bat */
+function scoreHtml(st){
+  return st.enough
+    ? `<div><span>Ondo integratuak</span><strong>${st.cohesion}<small>%</small></strong><span class="covTxt">${st.coverageTxt}</span></div>
+       <span class="riskBadge ${st.riskCls}">${st.riskTxt}</span>`
+    : `<div><span>Inkestaren estaldura</span><strong>${st.responders}<small>/${st.socio.n || st.responders}</small></strong><span class="covTxt">Gutxienez erdiak erantzun behar du</span></div>
+       <span class="riskBadge none">${st.riskTxt}</span>`;
 }
 
 function renderSozioSide(){
-  const {name, mutuals, cohesion, riskTxt, riskCls, sugg, socio} = computeSozioStats();
+  const st = computeSozioStats();
+  const {name, mutuals, sugg, socio} = st;
 
   const card = (cls, icon, title, count, body) => `
     <div class="insightCard ${cls}">
@@ -3025,16 +3086,14 @@ function renderSozioSide(){
   const anyExtreme = socio.groups.popular.length || socio.groups.rejected.length || socio.groups.neglected.length || socio.groups.controversial.length;
 
   $('#sozioSide').innerHTML = `
-    <div class="cohesionCard">
-      <div><span>Ondo integratuak</span><strong>${cohesion}<small>%</small></strong></div>
-      <span class="riskBadge ${riskCls}">${riskTxt}</span>
-    </div>
+    <div class="cohesionCard">${scoreHtml(st)}</div>
     <div class="sozioCard" style="padding:10px 13px">
       <h3 style="margin:0 0 5px">📊 Egoera soziometrikoa <span style="font-weight:500; color:var(--muted); font-size:11.5px">· Coie eta Dodge</span></h3>
       <div style="font-size:12.5px; color:var(--muted)">Jasotako aukeraketa positibo/negatiboetan oinarrituta. Ikasle gehienak <b>egoera orekatuan</b> egotea normala da (${socio.groups.average.length}).</div>
       ${socio.small ? '<div class="iNote" style="margin-top:6px">⚠️ Talde txikiegia sailkapen estatistiko fidagarrirako — orientazio gisa hartu.</div>' : ''}
     </div>
-    ${anyExtreme ? ['popular','controversial','neglected','rejected'].map(katCard).join('')
+    ${!st.enough ? '<div class="insightCard"><div class="iIcon">📭</div><div class="iBody"><div class="iHead"><strong>Datu nahikorik ez</strong></div><div class="iNote">' + st.coverageTxt + '. Inkesta erdiak gutxienez bete arte, ez da egoera soziometrikorik kalkulatzen.</div></div></div>'
+      : anyExtreme ? ['popular','controversial','neglected','rejected'].map(katCard).join('')
       : '<div class="insightCard success"><div class="iIcon">🙂</div><div class="iBody"><div class="iHead"><strong>Talde orekatua</strong></div><div class="iNote">Ez da muturreko egoerarik atzeman — ikasle guztiak tarte normalean.</div></div></div>'}
     ${card('info','🤝','Elkarrekiko adiskidetasunak', mutuals.length,
       mutuals.length ? chips(mutuals.map(e=>chip(`${esc(givOf(name(e.a)))} ↔ ${esc(givOf(name(e.b)))}`,'g'))) : '<div class="iNote">Oraindik ez da elkarrekikorik agertu.</div>')}
@@ -3349,6 +3408,7 @@ function renderReport(){
   const planRows = reportPlanTable(g);
   const reciprocalDislikes = sozioEdges().filter(e=>e.type==='dislike' && e.mutual).length;
 
+  const proposalOk = g.optimized && !isStale(g) && !(g._unseated||[]).length;
   const criteria = ['Lagunak ahalik eta gertuen jarri dira, eta gatazka argiak banatu.'];
   if(g.students.some(s=>s.front)) criteria.push('Lehen lerroko edo ikus-eremuko beharrak (📌) kontuan hartu dira.');
   if(g.locked.length) criteria.push('Ainguratutako ikasleak beren tokian finkatu dira.');
@@ -3359,6 +3419,8 @@ function renderReport(){
   const reviewHtml = `<div class="reviewQs">
     ${REVIEW_Q.map((q,i)=>`<label class="reviewQ"><input type="checkbox" data-rq="${i}" ${checks[i]?'checked':''}> <span>${q}</span></label>`).join('')}
   </div>`;
+  const sharedHtml = `<textarea id="reportShared" class="reportNotes" placeholder="Irakasle-taldearekin partekatu nahi duzuna bakarrik. Adibidez: Lehen hiruhilekoan banaketa hau mantenduko da; hilabete barru berrikusiko da.">${esc(g.reportShared||'')}</textarea>
+    <p class="rNote">Ohar pribatuak «Txosten osoa» atalean daude, eta ez dira hemen agertzen.</p>`;
   const notesHtml = `<textarea id="reportNotes" class="reportNotes" placeholder="Adibidez: Lehen astean behatu: A eta B elkarren ondoan arreta mantentzen duten; C ez den isolatuta geratzen…">${esc(g.reportNotes||'')}</textarea>`;
 
   if(reportMode === 'safe'){
@@ -3370,18 +3432,20 @@ function renderReport(){
           <div class="rDate">${dateTxt} · GelaLekuak · tutorearen lan-dokumentua</div>
         </div>
         <div class="rScore">
-          <div><span>Ondo integratuak</span><strong>${st.cohesion}<small>%</small></strong></div>
-          <span class="riskBadge ${st.riskCls}">${st.riskTxt}</span>
+          ${scoreHtml(st)}
         </div>
       </div>
       <div class="rGrid">
         <article>
           <h3>🎯 Kontuan hartutako irizpideak</h3>
-          <ul>${criteria.map(c=>`<li>${c}</li>`).join('')}</ul>
+          ${proposalOk ? `<ul>${criteria.map(c=>`<li>${c}</li>`).join('')}</ul>`
+            : `<p class="rNote">⚠️ Oraindik ez dago proposamen eguneraturik: ${!g.optimized ? 'mapa ez da sortu' : (g._unseated||[]).length ? 'ikasle batzuk eserlekurik gabe daude' : 'datuak aldatu dira proposamena sortu ondoren'}. Sortu edo berrantolatu mapa «Gelako mapa» atalean.</p>`}
         </article>
         <article>
           <h3>🔎 Datuen seinaleak <span style="font-weight:500; font-size:11px; color:var(--muted)">(zuhur irakurri)</span></h3>
           <ul>
+            <li>Inkesta: <b>${st.coverageTxt}</b></li>
+            ${st.enough ? '' : '<li><b>Datu nahikorik ez</b> seinaleak irakurtzeko.</li>'}
             <li>Hautu positiborik jaso ez dutenak: <b>${st.isolated.length}</b></li>
             <li>Elkarrekiko zailtasunak: <b>${reciprocalDislikes}</b> bikote</li>
             <li>Sarean presentzia txikikoak: <b>${st.socio.groups.neglected.length}</b></li>
@@ -3394,8 +3458,8 @@ function renderReport(){
           ${reviewHtml}
         </article>
         <article>
-          <h3>📝 Jarraipen-oharrak</h3>
-          ${notesHtml}
+          <h3>📝 Taldearekin partekatzeko oharrak</h3>
+          ${sharedHtml}
         </article>
       </div>
       <h3 style="margin:18px 0 8px">🗺️ Gelako planoa ${g.teacherView !== false ? '(irakaslearen mahaitik ikusita)' : '(ikasleen aldetik ikusita)'}</h3>
@@ -3412,8 +3476,7 @@ function renderReport(){
           <div class="rDate">${dateTxt} · GelaLekuak · <b>tutore/orientatzailea — ez zabaldu</b></div>
         </div>
         <div class="rScore">
-          <div><span>Ondo integratuak</span><strong>${st.cohesion}<small>%</small></strong></div>
-          <span class="riskBadge ${st.riskCls}">${st.riskTxt}</span>
+          ${scoreHtml(st)}
         </div>
       </div>
       <div class="rGrid">
@@ -3430,7 +3493,7 @@ function renderReport(){
         </article>
         <article>
           <h3>📊 Egoera soziometrikoa <span style="font-weight:500; font-size:11px; color:var(--muted)">(Coie eta Dodge)</span></h3>
-          ${['popular','controversial','neglected','rejected'].map(key=>{
+          ${!st.enough ? `<p class="rNote">📭 <b>Datu nahikorik ez</b> (${st.coverageTxt}). Inkesta erdiak gutxienez bete arte ez da sailkapenik egiten.</p>` : ['popular','controversial','neglected','rejected'].map(key=>{
             const k = SOZIO_KAT[key], list = st.socio.groups[key];
             if(!list.length) return '';
             return `<p class="rLbl">${k.icon} ${k.soft} <span style="text-transform:none; font-weight:500">(${k.tech})</span>:</p>${chips(list.map(s=>chip(esc(s.name), key==='rejected'?'r':key==='popular'?'g':'')))}`;
@@ -3448,6 +3511,10 @@ function renderReport(){
           <h3>💡 Iradokizunak</h3>
           ${st.sugg.length ? `<ul class="iList">${st.sugg.map(s=>`<li>${s}</li>`).join('')}</ul>` : '<p class="rNote">Ez dago iradokizun berezirik — egoera orekatua.</p>'}
         </article>
+        <article>
+          <h3>🔒 Jarraipen-ohar pribatuak</h3>
+          ${notesHtml}
+        </article>
       </div>
       <h3 style="margin:18px 0 8px">🗺️ Gelako planoa ${g.teacherView !== false ? '(irakaslearen mahaitik ikusita)' : '(ikasleen aldetik ikusita)'}</h3>
       <table class="planTbl">${planRows}</table>
@@ -3458,6 +3525,8 @@ function renderReport(){
 
   const ta = $('#reportNotes');
   if(ta) ta.addEventListener('input', ()=>{ g.reportNotes = ta.value; save(); });
+  const ts = $('#reportShared');
+  if(ts) ts.addEventListener('input', ()=>{ g.reportShared = ts.value; save(); });
   body.querySelectorAll('[data-rq]').forEach(cb=>cb.addEventListener('change', ()=>{
     g.reportChecks = g.reportChecks || [];
     g.reportChecks[+cb.dataset.rq] = cb.checked;
@@ -3486,6 +3555,11 @@ function setXplain(on){
   $('#xplainBtn').textContent = on ? '💡 Azalpenak: bai' : '💡 Azalpenak';
   try{ localStorage.setItem(XP_KEY, on ? '1' : '0'); }catch(e){}
 }
+// Fitxategi-etiketak (label.filebtn) teklatuz ere erabilgarri
+document.querySelectorAll('label.filebtn').forEach(l=>{
+  l.tabIndex = 0; l.setAttribute('role','button');
+  l.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); l.querySelector('input')?.click(); } });
+});
 $('#xplainBtn').addEventListener('click', ()=>setXplain(!document.body.classList.contains('xplain')));
 try{ setXplain(localStorage.getItem(XP_KEY) === '1'); }catch(e){ setXplain(false); }
 $('#pasteHeroBtn').addEventListener('click', ()=>openPasteModal());
@@ -3876,6 +3950,7 @@ window.__probak = {
   computeSociometric, computeMetrics, planOf, migrateLayout, ensureSeating, nameOf, optimize,
   openMappingModal, closeModal, refreshAll, toggleBlockSeat, readGrid,
   layoutDiana, dianaEraztuna, spreadAngles, renderDiana, LS_KEY,
+  computeSozioStats, seatSig, isStale, renderReport, setReportMode:m=>{ reportMode = m; },
 };
 
 /* Irisgarritasuna: ikono apaingarriak (SVG) ezkutatu laguntza-teknologietatik;

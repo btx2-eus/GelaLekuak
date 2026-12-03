@@ -356,7 +356,7 @@ group('Gelaren planoa (lauki-sarea)', () => {
     eq(m.likesTot, 2); eq(m.likesOk, 1, 'pasabidearen bi aldeetakoak ondokotzat hartu ditu');
     eq(m.conf, 1);
   });
-  test('ikasle gehiegi badira, planoa luzatu egiten da eta abisatzen du', async () => {
+  test('ikasle gehiegi badira, planoa EZ da aldatzen eta lekurik gabekoak zerrendatzen dira  ← isilean mahaiak asmatzen zituen', async () => {
     freshGroup();
     const filas = [['Abizenak','Izena']];
     for(let i=0;i<5;i++) filas.push(['Ab'+i, 'Iz'+i]);
@@ -364,8 +364,17 @@ group('Gelaren planoa (lauki-sarea)', () => {
     const g = A.G();
     g.plan = ['11','11']; g.seating = [];
     A.ensureSeating(g);
-    eq(g.plan, ['111','110']); eq(g._added, 1);
-    eq(g.seating.flat().filter(Boolean).length, 5);
+    eq(g.plan, ['11','11'], 'planoa aldatu du');
+    eq(g.seating.flat().filter(Boolean).length, 4);
+    eq(g._unseated.length, 1, 'ez du lekurik gabekoa erregistratu');
+  });
+  test('proposamena sortu ondoren ikasle bat gehitzean, zaharkitutzat markatzen da', async () => {
+    const g = A.G();
+    g.plan = ['111','111']; A.ensureSeating(g);
+    g.optimized = true; g.optSig = A.seatSig(g);
+    ok(!A.isStale(g), 'hasieran zaharkituta dago');
+    g.students.push({id:A.uid(), name:'Berria, Ikaslea', likes:[], dislikes:[], front:false});
+    ok(A.isStale(g), 'ikasle berria ez du antzeman');
   });
 });
 
@@ -393,6 +402,25 @@ group('Eserlekuak blokeatzea (P7)', () => {
 });
 
 group('Egoera soziometrikoa', () => {
+  test('erantzunik gabe: «datu nahikorik ez», ez % 100  ← «Egoera ona» ematen zuen', async () => {
+    freshGroup();
+    const filas = [['Abizenak','Izena']];
+    for(let i=0;i<10;i++) filas.push(['Ab'+i, 'Iz'+i]);
+    await importGrid(filas);
+    const st = A.computeSozioStats();
+    eq(st.enough, false); eq(st.cohesion, null); eq(st.riskTxt, 'Datu nahikorik ez');
+  });
+  test('ohar pribatuak ez dira laburpen partekagarrian agertzen', async () => {
+    const g = A.G();
+    g.reportNotes = 'OHAR-PRIBATUA-X'; g.reportShared = 'OHAR-PARTEKATUA-Y';
+    A.setReportMode('safe'); A.renderReport();
+    const safe = frame.contentDocument.querySelector('#reportBody').innerHTML;
+    ok(!safe.includes('OHAR-PRIBATUA-X'), 'ohar pribatua laburpenean');
+    ok(safe.includes('OHAR-PARTEKATUA-Y'), 'ohar partekatua falta da');
+    A.setReportMode('full'); A.renderReport();
+    ok(frame.contentDocument.querySelector('#reportBody').innerHTML.includes('OHAR-PRIBATUA-X'), 'txosten osoan falta da');
+    A.setReportMode('safe');
+  });
   test('10 ikasle baino gutxiago: dena «orekatua»', async () => {
     freshGroup();
     await importGrid([['Abizenak','Izena'],['A','a'],['B','b'],['C','c']]);
