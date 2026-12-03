@@ -434,6 +434,26 @@ body.dragging .seat.glow-g, body.dragging .seat.glow-r, body.dragging .seat.drag
 .stepBox.warn .sTxt span{color:#92400e; font-weight:700}
 @media(max-width:920px){#stepper{grid-template-columns:1fr}}
 
+/* Azalpenak: .xp = azalpenak/bide alternatiboak (piztuta bakarrik); .xs = bertsio garbia (itzalita bakarrik) */
+body:not(.xplain) .xp{display:none!important}
+body.xplain .xs{display:none!important}
+.xplainBtn{
+  margin-left:auto; height:36px; padding:0 14px; border-radius:99px; border:1.5px solid var(--line);
+  background:var(--card); font:inherit; font-size:13px; font-weight:700; color:var(--muted); cursor:pointer;
+}
+.xplainBtn:hover{border-color:var(--primary); color:var(--primary-dark)}
+.xplainBtn[aria-pressed="true"]{background:#fff7e0; border-color:var(--yellow); color:#7a4f07}
+.xplainBtn + .save-status{margin-left:0}
+.heroClean{max-width:620px; margin:48px auto; text-align:center}
+.heroClean h2{font-size:26px; margin:0 0 26px}
+.hcMain{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+.hcMain .btn{height:auto; min-height:64px; font-size:16px; justify-content:center; padding:14px}
+@media(max-width:560px){ .hcMain{grid-template-columns:1fr} }
+.hcAlt{margin-top:18px; font-size:14px; color:var(--muted); display:flex; gap:14px; justify-content:center; flex-wrap:wrap}
+.linkBtn{background:none; border:none; padding:0; font:inherit; color:var(--primary-dark); font-weight:700; cursor:pointer; text-decoration:underline; text-underline-offset:3px}
+.hcFoot{margin-top:40px; font-size:12.5px; color:var(--muted)}
+.cleanRow{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px}
+
 /* Hasierako pantaila */
 #emptyHero{max-width:920px; margin:20px auto; text-align:center}
 #emptyHero h2{font-size:23px; margin:18px 0 6px}
@@ -764,6 +784,7 @@ textarea#pasteArea{width:100%; min-height:180px; font-family:ui-monospace,monosp
     <h1 id="viewTitle">Datuak</h1>
     <div class="vsub" id="viewSub">Ikasleen zerrenda eta inportazioa</div>
   </div>
+  <button class="xplainBtn" id="xplainBtn" aria-pressed="false" title="Erakutsi edo ezkutatu azalpenak eta datuak sartzeko beste bideak">💡 Azalpenak</button>
   <span class="save-status" id="saveStatus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1 1 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg> Datuak gailu honetan bakarrik</span>
 </header>
 
@@ -775,6 +796,20 @@ textarea#pasteArea{width:100%; min-height:180px; font-family:ui-monospace,monosp
 
   <!-- Hasierako pantaila (daturik gabe) -->
   <div id="emptyHero" style="display:none">
+    <div class="heroClean xs">
+      <h2>Ongi etorri 👋</h2>
+      <div class="hcMain">
+        <button class="btn green big" data-proxy="formsHelpHeroBtn">⚡ Sortu Google inkesta</button>
+        <button class="btn big" data-proxy="uploadHeroBtn">📂 Igo inkestaren erantzunak</button>
+      </div>
+      <div class="hcAlt">
+        <button class="linkBtn" data-proxy="pasteHeroBtn">Itsatsi izenak eskuz</button>
+        <span aria-hidden="true">·</span>
+        <button class="linkBtn" data-proxy="demoHeroBtn">Probatu demoarekin</button>
+      </div>
+      <div class="hcFoot">🔒 Datuak gailu honetan bakarrik gordetzen dira · Lehen aldia? Sakatu goian <b>💡 Azalpenak</b></div>
+    </div>
+    <div class="xp">
     <div class="privacyNote" role="note">🔒 <b>Datuak gailu honetako nabigatzailean bakarrik</b> gordetzen dira. Ez da ezer zerbitzarira bidaltzen.<br><span class="privacyWarn">⚠️ Tutoretzako datu sentikorrak dira — <b>ez partekatu ikasleekin edo familiekin</b>.</span></div>
     <h2>Ongi etorri 👋 Has gaitezen</h2>
     <p class="heroLead">Gelako mapa egiteko, app-ak <b>ikasleak eta haien nahiak</b> behar ditu. Aukeratu nola eman:</p>
@@ -819,11 +854,12 @@ textarea#pasteArea{width:100%; min-height:180px; font-family:ui-monospace,monosp
       <p style="display:flex; gap:10px; align-items:center; flex-wrap:wrap"><button class="btn outline" id="templateHeroBtn">⬇️ Txantiloia deskargatu</button> <span>Excel hutsa adibideekin: bete, gorde eta igo.</span></p>
       <p>💡 <b>Inkesta bete ez dutenak?</b> Lasai: app-ak abisatuko dizu eta botoi batekin gehi ditzakezu. Ez duzu klase-zerrenda osorik kargatu beharrik.</p>
     </details>
+    </div>
   </div>
 
   <div class="cards" id="dataCards">
 
-    <div class="card" id="importCard">
+    <div class="card xp" id="importCard">
       <h2>📥 Inportatu datu gehiago</h2>
       <div class="privacyNote small" role="note">🔒 Datuak gailu honetan bakarrik gordetzen dira. <b>Datu sentikorrak: ez partekatu ikasle edo familiekin.</b></div>
       <details>
@@ -862,7 +898,7 @@ textarea#pasteArea{width:100%; min-height:180px; font-family:ui-monospace,monosp
 
     <div class="card">
       <h2>🧑‍🎓 Ikasleen zerrenda <span id="stuCount" style="font-size:13px;color:var(--muted);font-weight:600"></span></h2>
-      <p class="desc">Egin klik ikasle batengan bere nahiak (BAI / EZ) eta lehen lerroko beharra editatzeko.</p>
+      <p class="desc xp">Egin klik ikasle batengan bere nahiak (BAI / EZ) eta lehen lerroko beharra editatzeko.</p>
       <div style="display:flex; gap:8px; margin-bottom:12px">
         <input type="text" id="manualName" placeholder="Abizenak, Izena" style="flex:1">
         <button class="btn green" id="addStudentBtn">➕ Gehitu</button>
@@ -873,8 +909,13 @@ textarea#pasteArea{width:100%; min-height:180px; font-family:ui-monospace,monosp
     <div class="card" id="guideCard">
       <h2>💞 Harremanak / nahiak</h2>
       <div id="relStatus"></div>
-      <p class="desc">Gomendatua talde handietan: <b>Google inkesta bat</b> (behean). Ikasle gutxi badira, <b>egin klik ikasle batengan</b> (ondoko zerrendan) eta markatu bere nahiak txip bidez.<br><i>Harremanak laguntza dira, ez etiketa finkoak.</i></p>
-      <details id="guideForms" open>
+      <div class="cleanRow xs">
+        <button class="btn green" data-proxy="genScriptBtn">⚡ Sortu Google inkesta</button>
+        <button class="btn" data-proxy="uploadRespBtn">📂 Igo erantzunak</button>
+        <button class="btn outline" data-proxy="pasteRespBtn">📋 Itsatsi erantzunak</button>
+      </div>
+      <p class="desc xp">Gomendatua talde handietan: <b>Google inkesta bat</b> (behean). Ikasle gutxi badira, <b>egin klik ikasle batengan</b> (ondoko zerrendan) eta markatu bere nahiak txip bidez.<br><i>Harremanak laguntza dira, ez etiketa finkoak.</i></p>
+      <details id="guideForms" class="xp" open>
       <summary>📝 Google inkesta bat sortu eta erantzunak igo</summary>
       <div style="margin-top:12px">
       <div class="guideNote">
@@ -926,7 +967,7 @@ textarea#pasteArea{width:100%; min-height:180px; font-family:ui-monospace,monosp
 
     <div class="card" id="warnCard" style="display:none">
       <h2>⚠️ Argitu beharreko izenak</h2>
-      <p class="desc">Izen hauek ezin izan dira automatikoki lotu — gehienetan, <b>galdetegia bete ez duten ikasleak</b> dira (beste batzuek aukeratu dituzte). Gehitu ikasle berri gisa, lotu daudenekin, edo baztertu — bestela aukeraketa horiek <b>ez dira kontuan hartuko</b>.</p>
+      <p class="desc xp">Izen hauek ezin izan dira automatikoki lotu — gehienetan, <b>galdetegia bete ez duten ikasleak</b> dira (beste batzuek aukeratu dituzte). Gehitu ikasle berri gisa, lotu daudenekin, edo baztertu — bestela aukeraketa horiek <b>ez dira kontuan hartuko</b>.</p>
       <div id="warnList"></div>
     </div>
 
@@ -948,7 +989,7 @@ textarea#pasteArea{width:100%; min-height:180px; font-family:ui-monospace,monosp
   <div id="selBar" class="no-print" style="display:none"></div>
   <div id="constraintBar" class="no-print"></div>
   <div class="metrics" id="metrics"></div>
-  <div class="microTxt no-print">Algoritmoak proposatzen du; <b>tutoreak erabakitzen du</b>. Mapa hau abiapuntua da, ez azken epaia.</div>
+  <div class="microTxt no-print xp">Algoritmoak proposatzen du; <b>tutoreak erabakitzen du</b>. Mapa hau abiapuntua da, ez azken epaia.</div>
   <div class="arbela" id="arbela"><span class="teacherIcon" aria-hidden="true">🧑‍🏫</span> &nbsp;ARBELA · IRAKASLEA</div>
   <div id="seatGrid" class="grid"></div>
 
@@ -959,9 +1000,9 @@ textarea#pasteArea{width:100%; min-height:180px; font-family:ui-monospace,monosp
     <span><span class="sw" style="border-color:var(--red)"></span> EZ elkarren ondoan</span>
     <span><span class="sw" style="border-color:var(--yellow)"></span> Preferentziarik ez</span>
     <span><span class="sw" style="border-color:var(--neutral); border-style:dashed"></span> Hutsik</span>
-    <span style="flex-basis:100%"></span>
-    <span>🔮 <b>X-izpiak:</b> arrastatu ikasle bat lagunak (berdez) eta gatazkak (gorriz) ikusteko, eta zenbakiek esango dizute toki bakoitzak zenbat hobetzen duen.</span>
-    <span>🔒 <b>Aingurak:</b> sakatu giltzarrapoa ikaslea bere tokian finkatzeko. · 👆 Klik labur batek ikaslearen fitxa irekitzen du.</span>
+    <span class="xp" style="flex-basis:100%"></span>
+    <span class="xp">🔮 <b>X-izpiak:</b> arrastatu ikasle bat lagunak (berdez) eta gatazkak (gorriz) ikusteko, eta zenbakiek esango dizute toki bakoitzak zenbat hobetzen duen.</span>
+    <span class="xp">🔒 <b>Aingurak:</b> sakatu giltzarrapoa ikaslea bere tokian finkatzeko. · 👆 Klik labur batek ikaslearen fitxa irekitzen du.</span>
   </div>
 </section>
 
@@ -975,7 +1016,7 @@ textarea#pasteArea{width:100%; min-height:180px; font-family:ui-monospace,monosp
   <div class="sozioToolbar no-print">
     <button class="btn" id="sozioShuffleBtn">🔀 Berrantolatu</button>
     <button class="btn outline" id="sozioPrintBtn">🖨️ Inprimatu / PDF</button>
-    <span id="sozioHint" style="font-size:12.5px; color:var(--muted)">Arrastatu izenak · pasatu sagua ikasle baten gainetik bere harremanak isolatzeko · klik, fitxa irekitzeko</span>
+    <span id="sozioHint" class="xp" style="font-size:12.5px; color:var(--muted)">Arrastatu izenak · pasatu sagua ikasle baten gainetik bere harremanak isolatzeko · klik, fitxa irekitzeko</span>
   </div>
   <div class="sozioWrap">
     <div id="sozioSvgBox"></div>
@@ -991,7 +1032,7 @@ textarea#pasteArea{width:100%; min-height:180px; font-family:ui-monospace,monosp
       <button class="pathTab" data-rmode="full">🔒 Txosten osoa <span style="font-weight:500">(ez zabaldu)</span></button>
     </div>
     <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
-      <span id="reportModeHint" style="font-size:13px; color:var(--muted)"></span>
+      <span id="reportModeHint" class="xp" style="font-size:13px; color:var(--muted)"></span>
       <div style="flex:1"></div>
       <button class="btn big" id="reportPrintBtn">🖨️ Inprimatu / PDF</button>
     </div>
@@ -3433,6 +3474,20 @@ $('#reportPrintBtn').addEventListener('click', ()=>{
 /* ---------- Demo ---------- */
 $('#demoBtn').addEventListener('click', loadDemo);
 $('#demoHeroBtn').addEventListener('click', loadDemo);
+/* Azalpenak: bertsio garbiko botoiek jatorrizkoak sakatzen dituzte (logika bakarra) */
+document.addEventListener('click', e=>{
+  const b = e.target.closest('[data-proxy]');
+  if(b) document.getElementById(b.dataset.proxy)?.click();
+});
+const XP_KEY = 'gelalekuak-azalpenak';
+function setXplain(on){
+  document.body.classList.toggle('xplain', on);
+  $('#xplainBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
+  $('#xplainBtn').textContent = on ? '💡 Azalpenak: bai' : '💡 Azalpenak';
+  try{ localStorage.setItem(XP_KEY, on ? '1' : '0'); }catch(e){}
+}
+$('#xplainBtn').addEventListener('click', ()=>setXplain(!document.body.classList.contains('xplain')));
+try{ setXplain(localStorage.getItem(XP_KEY) === '1'); }catch(e){ setXplain(false); }
 $('#pasteHeroBtn').addEventListener('click', ()=>openPasteModal());
 $('#uploadHeroBtn').addEventListener('click', ()=>$('#fileInput').click());
 $('#uploadHero2Btn')?.addEventListener('click', ()=>$('#fileInput').click());
