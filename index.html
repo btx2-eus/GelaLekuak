@@ -105,6 +105,9 @@ h1,h2,h3,.btn,.tab,label.filebtn,.iconbtn,.arbela{
 .docLink:hover{color:var(--spark); text-decoration:underline; text-underline-offset:2px}
 .docLink:focus-visible{outline:2px solid var(--spark); outline-offset:2px; border-radius:4px}
 .docLink svg{flex:none; opacity:.8}
+.schoolLogo{display:block; width:150px; height:auto; margin:14px auto 0; opacity:.92}
+@media(max-width:920px){.schoolLogo{display:none}}
+.rLogo{display:block; height:42px; width:auto; margin:0 0 10px}
 .credit{margin-top:10px; padding-top:10px; border-top:1px solid rgba(215,227,224,.16); font-size:11px; color:#8fa6a1; line-height:1.6}
 .credit b{color:#c2d2ce; font-weight:700}
 .credit a{color:#8fa6a1; text-decoration:none}
@@ -781,6 +784,7 @@ textarea#pasteArea{width:100%; min-height:180px; font-family:ui-monospace,monosp
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg>
       Etapa eta orientaziorako gida
     </a>
+    <img class="schoolLogo" src="assets/lasalle-zuria.webp" alt="La Salle Donostia">
     <div class="credit">
       <b>Luken San Sebastián</b><br>
       <a href="mailto:luken@lasalledonostia.com">luken@lasalledonostia.com</a><br>
@@ -3432,6 +3436,7 @@ function renderReport(){
     <div class="report">
       <div class="rHead">
         <div>
+          <img class="rLogo" src="assets/lasalle.webp" alt="La Salle Donostia">
           <h2>🪑 ${esc(g.name)} — eserlekuen banaketa</h2>
           <div class="rDate">${dateTxt} · GelaLekuak · tutorearen lan-dokumentua</div>
         </div>
@@ -3476,6 +3481,7 @@ function renderReport(){
     <div class="report">
       <div class="rHead">
         <div>
+          <img class="rLogo" src="assets/lasalle.webp" alt="La Salle Donostia">
           <h2>🪑 ${esc(g.name)} — txosten soziometriko osoa</h2>
           <div class="rDate">${dateTxt} · GelaLekuak · <b>tutore/orientatzailea — ez zabaldu</b></div>
         </div>
