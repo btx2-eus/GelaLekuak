@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <title>GelaLekuak · Tutorearen aulki-antolatzailea</title>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="author" content="Luken San Sebastián (luken@lasalledonostia.com)" />
 <meta name="license" content="CC BY-NC-SA 4.0" />
@@ -334,9 +335,9 @@ body.dragging .seat.glow-g, body.dragging .seat.glow-r, body.dragging .seat.drag
   text-align:center; border-radius:5px; padding:3px; margin-bottom:8px;
 }
 .planEd + .peBoard{margin:8px 0 0}
-.planEd{display:grid; gap:3px; touch-action:none; user-select:none; -webkit-user-select:none}
+.planEd{display:grid; gap:2px; touch-action:none; user-select:none; -webkit-user-select:none}
 .pc{
-  width:22px; height:17px; padding:0; border-radius:3px; border:1px dashed #c3cfcc;
+  width:15px; height:12px; padding:0; border-radius:2px; border:1px dashed #c3cfcc;
   background:transparent; cursor:crosshair; display:block;
 }
 .pc:hover{border-color:var(--primary); border-style:solid}
@@ -1471,6 +1472,8 @@ function ensureSeating(g){
       if(!grid[r][c] && ok(r,c)) grid[r][c] = free.shift();
   g.seating = grid;
   g._unseated = free;   // lekurik gabe geratu direnak (planoa txikiegia)
+  // Bertsio zaharrean sortutako proposamenak: oraingo egoera hartu oinarritzat, hemendik aurrerako aldaketak antzemateko
+  if(g.optimized && !g.optSig) g.optSig = seatSig(g);
   g.locked = (g.locked||[]).filter(id=>idSet.has(id));
   if(g === G()){ PLAN = plan; BLK = blk; }
 }
@@ -1745,6 +1748,7 @@ function renderSeating(){
     return `<div class="row">${(tview ? cells.reverse() : cells).join('')}</div>`;
   });
   $('#seatGrid').innerHTML = (tview ? html.reverse() : html).join('');
+  renderStepper();   // egitura edo zerrenda aldatzean, 3. urratsa berehala eguneratu
   renderMetrics();
   renderReview();
 }
@@ -3745,7 +3749,7 @@ function openLayoutModal(){
   const n = g.students.length;
   const src = planOf(g);
   // Oihala planoa baino handiagoa da, inguruan mahaiak gehitu ahal izateko. Gordetzean ertz hutsak mozten dira.
-  const ROWS = Math.max(14, src.length+2), COLS = Math.max(22, src[0].length+2);
+  const ROWS = Math.max(10, src.length+2), COLS = Math.max(18, src[0].length+2);
   const offR = 1, offC = Math.max(1, Math.floor((COLS - src[0].length)/2));
   const blank = () => Array.from({length:ROWS}, ()=>Array(COLS).fill(0));
   let cv = blank();
@@ -3779,7 +3783,7 @@ function openLayoutModal(){
     </div>
     <div class="planEdWrap"><div class="planEdIn">
       ${tview ? '' : board}
-      <div class="planEd" id="planEd" style="grid-template-columns:repeat(${COLS},22px)"></div>
+      <div class="planEd" id="planEd" style="grid-template-columns:repeat(${COLS},15px)"></div>
       ${tview ? board : ''}
     </div></div>
     <div class="seatTally" id="seatTally"></div>
