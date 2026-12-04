@@ -421,6 +421,23 @@ group('Egoera soziometrikoa', () => {
     ok(frame.contentDocument.querySelector('#reportBody').innerHTML.includes('OHAR-PRIBATUA-X'), 'txosten osoan falta da');
     A.setReportMode('safe');
   });
+  test('erantzun ez dutenak goian zerrendatzen dira; denek erantzutean desagertzen da', async () => {
+    freshGroup();
+    await importGrid([['Abizenak','Izena'],['A','a'],['B','b'],['C','c'],['D','d']]);
+    const g = A.G(), [s0,s1,s2,s3] = g.students;
+    const box = () => frame.contentDocument.querySelector('#respAlert').innerText;
+    A.refreshAll();
+    eq(box().trim(), '', 'inork erantzun gabe ez da abisurik behar');
+    s0.likes = [s1.id];
+    g.pending = [{by:s2.id, field:'likes', raw:'Xabi', candidates:[]}];   // argitzeke dagoena ere erantzun du
+    A.refreshAll();
+    eq(A.missingResponders(g).map(s=>s.name).join('|'), [s1.name, s3.name].join('|'));
+    ok(box().includes('2 ikaslek') && box().includes(s1.name) && box().includes(s3.name), 'zerrenda ez da agertzen');
+    ok(!box().includes(s0.name), 'erantzun duena zerrendan');
+    s1.dislikes = [s0.id]; s3.likes = [s0.id]; g.pending = []; s2.likes = [s0.id];
+    A.refreshAll();
+    eq(box().trim(), '', 'denek erantzunda, abisua geratzen da');
+  });
   test('10 ikasle baino gutxiago: dena «orekatua»', async () => {
     freshGroup();
     await importGrid([['Abizenak','Izena'],['A','a'],['B','b'],['C','c']]);

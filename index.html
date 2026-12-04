@@ -439,6 +439,12 @@ body.dragging .seat.glow-g, body.dragging .seat.glow-r, body.dragging .seat.drag
 .stepBox.done .sTxt span{color:#166534; font-weight:600}
 .stepBox.warn .sTxt span{color:#92400e; font-weight:700}
 @media(max-width:920px){#stepper{grid-template-columns:1fr}}
+.respAlert{background:var(--yellow-soft); border:1.5px solid var(--yellow); color:#6b4506; border-radius:12px; padding:11px 14px; margin:-4px 0 16px}
+.raHead{display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:14.5px}
+.raCount{font-size:12.5px; font-weight:700; background:#fff; border-radius:99px; padding:2px 9px}
+.raCopy{margin-left:auto; padding:5px 10px; font-size:12.5px}
+.raNames{display:flex; flex-wrap:wrap; gap:6px; margin-top:9px}
+.raName{background:#fff; border:1px solid #f1d59a; border-radius:8px; padding:3px 9px; font-size:13px; font-weight:600; color:#4a3205}
 
 .seatAlert{border-radius:12px; padding:11px 14px; margin:0 0 12px; font-size:14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap}
 .seatAlert.bad{background:var(--red-soft); border:1.5px solid var(--red); color:#7a1c14}
@@ -805,6 +811,7 @@ textarea#pasteArea{width:100%; min-height:180px; font-family:ui-monospace,monosp
 
 <main>
 <div id="stepper" class="no-print"></div>
+<div id="respAlert" class="no-print" role="status"></div>
 
 <!-- ===================== 1. DATUAK ===================== -->
 <section class="view active" id="view-datuak">
@@ -1978,15 +1985,39 @@ function renderRelStatus(){
 }
 
 /* 3 pausoko fluxuaren egoera */
+/* Inkestari erantzun ez diotenak: ez baiezko, ez ezezko, ez argitzeke dagoen izenik.
+   Forms-en «Norekin BAI» derrigorrezkoa denez, erantzun duenak gutxienez izen bat du. */
+function missingResponders(g){
+  const withPending = new Set(g.pending.map(p=>p.by));
+  return g.students.filter(s=>!s.likes.length && !s.dislikes.length && !withPending.has(s.id));
+}
+function renderRespAlert(g, missing, anyAnswers){
+  const el = $('#respAlert');
+  if(!g.students.length || !anyAnswers || !missing.length){ el.innerHTML = ''; return; }
+  const names = missing.map(s=>s.name);
+  el.innerHTML = `<div class="respAlert">
+    <div class="raHead"><b>⏳ ${missing.length} ikaslek ez dute oraindik erantzun</b>
+      <span class="raCount">${g.students.length - missing.length}/${g.students.length} erantzunda</span>
+      <button class="btn outline raCopy" type="button">📋 Kopiatu zerrenda</button></div>
+    <div class="raNames">${names.map(n=>`<span class="raName">${esc(n)}</span>`).join('')}</div>
+  </div>`;
+  el.querySelector('.raCopy').onclick = async ()=>{
+    try{ await navigator.clipboard.writeText(names.join('\n')); toast('📋 Zerrenda kopiatuta'); }
+    catch{ toast('Ezin izan da kopiatu'); }
+  };
+}
 function renderStepper(){
   const g = G();
   const n = g.students.length;
   let likeT=0, disT=0;
   for(const s of g.students){ likeT += s.likes.length; disT += s.dislikes.length; }
   const pend = g.pending.length;
+  const missing = missingResponders(g);
+  renderRespAlert(g, missing, likeT+disT > 0);
   const s1 = n ? ['done', `${n} kargatuta ✓`] : ['todo', 'kargatu gabe'];
   const s2 = !n ? ['todo', '—']
     : pend ? ['warn', `${pend} izen argitzeke`]
+    : (likeT+disT) && missing.length ? ['warn', `${n-missing.length}/${n} erantzunda · ${missing.length} falta`]
     : (likeT+disT) ? ['done', `${likeT} baiezko · ${disT} ezezko`]
     : ['todo', 'nahirik ez oraindik'];
   let s3 = ['todo', '—'];
@@ -3960,7 +3991,7 @@ window.__probak = {
   computeSociometric, computeMetrics, planOf, migrateLayout, ensureSeating, nameOf, optimize,
   openMappingModal, closeModal, refreshAll, toggleBlockSeat, readGrid,
   layoutDiana, dianaEraztuna, spreadAngles, renderDiana, LS_KEY,
-  computeSozioStats, seatSig, isStale, renderReport, setReportMode:m=>{ reportMode = m; },
+  computeSozioStats, seatSig, isStale, renderReport, missingResponders, setReportMode:m=>{ reportMode = m; },
 };
 
 /* Irisgarritasuna: ikono apaingarriak (SVG) ezkutatu laguntza-teknologietatik;
