@@ -1003,7 +1003,6 @@ textarea#pasteArea{width:100%; min-height:180px; font-family:ui-monospace,monosp
     <button class="btn gray" id="undoBtn" disabled>↩️ Desegin</button>
     <button class="btn outline" id="conflictsBtn">⚠️ Ikusi gatazkak</button>
     <div style="flex:1"></div>
-    <button class="btn outline" id="viewFlipBtn" title="Aldatu mapa nondik ikusten den"></button>
     <button class="btn outline" id="layoutBtn">🪑 Gelaren egitura <span id="layoutSummary" style="font-weight:600; font-size:12.5px"></span></button>
     <button class="btn outline" id="printBtn" disabled>🖨️ Inprimatu / PDF</button>
   </div>
@@ -1686,11 +1685,10 @@ function renderSeating(){
   ensureSeating(g);
   const grid = g.seating;
   const lockedSet = new Set(g.locked);
-  const tview = g.teacherView !== false;
+  const tview = true;   // mapa beti irakaslearen mahaitik ikusita (arbela behean)
   $('#view-gela').classList.toggle('tview', tview);
   if(tview) $('#seatGrid').after($('#arbela')); else $('#seatGrid').before($('#arbela'));
   $('#arbela').lastChild.textContent = tview ? '\u00a0ARBELA · IRAKASLEA (zure mahaitik ikusita)' : '\u00a0ARBELA · IRAKASLEA';
-  $('#viewFlipBtn').innerHTML = tview ? '🧑‍🏫 Irakaslearen ikuspegia' : '🎒 Ikasleen ikuspegia';
   // Biratuta dagoenean, goiko bizilaguna behean marrazten da eta ezkerrekoa eskuinean
   const side = tview ? {T:'bottom', B:'top', L:'right', R:'left'} : {T:'top', B:'bottom', L:'left', R:'right'};
   const plan = PLAN;
@@ -3415,7 +3413,7 @@ const REPORT_HINTS = {
 function reportPlanTable(g){
   const plan = planOf(g);
   const colEmpty = Array.from({length:plan[0].length}, (_,c)=>plan.every(p=>p[c] !== '1'));
-  const tview = g.teacherView !== false;
+  const tview = true;   // mapa beti irakaslearen mahaitik ikusita (arbela behean)
   const rows = g.seating.map((row,r)=>!plan[r]?.includes('1')
     ? `<tr class="gapRow"><td class="gap" colspan="${row.length}"></td></tr>`
     : '<tr>'+(tview ? (x=>x.reverse()) : (x=>x))(row.map((id,c)=>{
@@ -3502,7 +3500,7 @@ function renderReport(){
           ${sharedHtml}
         </article>
       </div>
-      <h3 style="margin:18px 0 8px">🗺️ Gelako planoa ${g.teacherView !== false ? '(irakaslearen mahaitik ikusita)' : '(ikasleen aldetik ikusita)'}</h3>
+      <h3 style="margin:18px 0 8px">🗺️ Gelako planoa (irakaslearen mahaitik ikusita)</h3>
       <table class="planTbl">${planRows}</table>
       <div class="rFoot">Banaketa hau ez da ikasleak etiketatzeko tresna: tutorearen behaketan, taldearen ezagutzan eta ikaskuntza-giroaren zaintzan oinarritutako proposamen praktikoa da.<br>
       <span style="opacity:.8">GelaLekuak · Luken San Sebastián (luken@lasalledonostia.com) · CC BY-NC-SA 4.0</span></div>
@@ -3557,7 +3555,7 @@ function renderReport(){
           ${notesHtml}
         </article>
       </div>
-      <h3 style="margin:18px 0 8px">🗺️ Gelako planoa ${g.teacherView !== false ? '(irakaslearen mahaitik ikusita)' : '(ikasleen aldetik ikusita)'}</h3>
+      <h3 style="margin:18px 0 8px">🗺️ Gelako planoa (irakaslearen mahaitik ikusita)</h3>
       <table class="planTbl">${planRows}</table>
       <div class="rFoot">🔐 Datu sentikorrak: soziograma-erantzunetan oinarritua. Erabili tutoretza/orientazio lanerako bakarrik; <b>ez partekatu ikasle, familia edo irakasle-talde zabalarekin</b>.<br>
       <span style="opacity:.8">GelaLekuak · Luken San Sebastián (luken@lasalledonostia.com) · CC BY-NC-SA 4.0</span></div>
@@ -3798,7 +3796,7 @@ function openLayoutModal(){
   let tplRows = Math.min(10, Math.max(1, src.filter(p=>p.includes('1')).length));
   let lastTpl = null;
   // Irakaslearen ikuspegian editorea ere 180° biratuta marrazten da (datuak ez dira aldatzen)
-  const tview = g.teacherView !== false;
+  const tview = true;   // mapa beti irakaslearen mahaitik ikusita (arbela behean)
   const board = '<div class="peBoard">ARBELA · IRAKASLEA</div>';
   openModal(`<div id="layoutWrap">
     <h3>🪑 Gelaren egitura</h3>
@@ -3958,12 +3956,6 @@ function openLayoutModal(){
 $('#generateBtn').addEventListener('click', optimize);
 $('#undoBtn').addEventListener('click', undo);
 $('#printBtn').addEventListener('click', ()=>window.print());
-$('#viewFlipBtn').addEventListener('click', ()=>{
-  const g = G();
-  g.teacherView = g.teacherView === false;
-  save(); renderSeating();
-  toast(g.teacherView ? '🧑‍🏫 Irakaslearen ikuspegia: arbela behean' : '🎒 Ikasleen ikuspegia: arbela goian');
-});
 
 function refreshAll(){
   buildRel();
