@@ -398,6 +398,10 @@ body.dragging .seat.glow-g, body.dragging .seat.glow-r, body.dragging .seat.drag
 
 /* Soziograma */
 .sozioToolbar{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:14px}
+.szFilter{display:inline-flex; align-items:center; gap:4px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:3px; font-size:12.5px}
+.szFilter span{color:var(--muted); font-weight:700; padding:0 6px}
+.szFilter button{border:0; background:transparent; border-radius:7px; padding:6px 10px; font-weight:700; font-size:12.5px; cursor:pointer; color:var(--ink)}
+.szFilter button.active{background:var(--primary-soft); color:var(--primary-dark)}
 .sozioLegend{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:9px 14px; margin:0 0 12px; display:grid; gap:6px; font-size:12.5px; color:var(--ink,#1f2937)}
 .slRow{display:flex; flex-wrap:wrap; gap:6px 18px; align-items:center}
 .slTit{font-weight:800; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); min-width:62px}
@@ -1045,6 +1049,12 @@ textarea#pasteArea{width:100%; min-height:180px; font-family:ui-monospace,monosp
   <div class="sozioToolbar no-print">
     <button class="btn" id="sozioShuffleBtn">🔀 Berrantolatu</button>
     <button class="btn outline" id="sozioPrintBtn">🖨️ Inprimatu / PDF</button>
+    <div class="szFilter" id="sozioFilter" role="group" aria-label="Zein harreman erakutsi">
+      <span>Erakutsi:</span>
+      <button type="button" class="active" data-sshow="all" aria-pressed="true">Denak</button>
+      <button type="button" data-sshow="like" aria-pressed="false">💚 Baiezkoak</button>
+      <button type="button" data-sshow="dislike" aria-pressed="false">⛔ Ezezkoak</button>
+    </div>
     <span id="sozioHint" class="xp" style="font-size:12.5px; color:var(--muted)">Arrastatu izenak · pasatu sagua ikasle baten gainetik bere harremanak isolatzeko · klik, fitxa irekitzeko</span>
   </div>
   <div class="sozioLegend" id="sozioLegend">
@@ -2843,6 +2853,7 @@ function renderConstraints(){
 
 /* ---------- Soziograma (tutore/orientatzailearentzat) ---------- */
 const SOZIO_W = 920, SOZIO_H = 640;
+let sozioH = SOZIO_H;   // sarearen altuera: taldearen formaren arabera hazten da
 let sozioPos = null, sozioGroupId = null, sozioEls = null;
 
 function givOf(name){ return name.includes(',') ? name.split(',')[1].trim() : name; }
@@ -2873,62 +2884,118 @@ function sozioEdges(){
   return edges;
 }
 
-/* Fruchterman-Reingold moduko indar-banaketa: BAI loturek erakarri, EZ loturek urrundu */
+/* Soziogramaren banaketa ordenatua:
+   1) BAI loturen arabera taldetxoak (osagai konexuak) bereizten dira;
+   2) talde bakoitza bere aldetik antolatzen da (indar-banaketa, hazi finkoarekin: beti berdin);
+   3) taldeak ilaratan jartzen dira, handienetik txikienera;
+   4) inork aukeratu ez eta inor aukeratu ez dutenak behean, errenkada batean.
+   EZ loturek ez dute kokapena aldatzen: bestela grafikoa nahasi egiten da. */
+let sozioSeed = 1, sozioShow = 'all';
+function seededRand(seed){ let t = seed >>> 0; return ()=>{ t += 0x6D2B79F5; let r = Math.imul(t ^ t>>>15, 1|t); r ^= r + Math.imul(r ^ r>>>7, 61|r); return ((r ^ r>>>14) >>> 0) / 4294967296; }; }
 function layoutSozio(){
   const stus = G().students, n = stus.length;
   const W = SOZIO_W, H = SOZIO_H;
-  const pos = new Map();
-  stus.forEach((s,i)=>{
-    const ang = 2*Math.PI*i/n;
-    pos.set(s.id, {x: W/2 + W/4.5*Math.cos(ang) + Math.random()*30-15,
-                   y: H/2 + H/4.5*Math.sin(ang) + Math.random()*30-15});
-  });
-  const edges = sozioEdges();
-  const k = Math.sqrt(W*H/Math.max(n,1)) * 0.62;
-  const ITER = 280;
-  for(let it=0; it<ITER; it++){
-    const temp = (1 - it/ITER) * 22 + 2;
-    const disp = new Map(stus.map(s=>[s.id, {x:0, y:0}]));
-    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
-      const A = pos.get(stus[i].id), B = pos.get(stus[j].id);
-      const dx = A.x-B.x, dy = A.y-B.y, d = Math.hypot(dx,dy)||0.01;
-      const f = k*k/d/d;
-      disp.get(stus[i].id).x += dx*f; disp.get(stus[i].id).y += dy*f;
-      disp.get(stus[j].id).x -= dx*f; disp.get(stus[j].id).y -= dy*f;
-    }
-    for(const e of edges){
-      const A = pos.get(e.a), B = pos.get(e.b);
-      const dx = A.x-B.x, dy = A.y-B.y, d = Math.hypot(dx,dy)||0.01;
-      if(e.type==='like'){
-        const f = d/k * (e.mutual ? 1.6 : 1);
-        disp.get(e.a).x -= dx*f; disp.get(e.a).y -= dy*f;
-        disp.get(e.b).x += dx*f; disp.get(e.b).y += dy*f;
-      } else if(d < k*2){ // EZ: aldarapen gehigarria, gertu daudenean bakarrik
-        const f = k*k/d/d;
-        disp.get(e.a).x += dx*f; disp.get(e.a).y += dy*f;
-        disp.get(e.b).x -= dx*f; disp.get(e.b).y -= dy*f;
+  const rnd = seededRand(sozioSeed * 7919 + n);
+  const ids = new Set(stus.map(s=>s.id));
+  const likeEdges = sozioEdges().filter(e=>e.type==='like');
+  const adj = new Map(stus.map(s=>[s.id, new Set()]));
+  for(const e of likeEdges){ adj.get(e.a).add(e.b); adj.get(e.b).add(e.a); }
+  // osagaiak
+  const comp = [], seen = new Set();
+  for(const s of stus){
+    if(seen.has(s.id)) continue;
+    const c = [], st = [s.id]; seen.add(s.id);
+    while(st.length){ const x = st.pop(); c.push(x); for(const y of adj.get(x)) if(!seen.has(y)){ seen.add(y); st.push(y); } }
+    comp.push(c);
+  }
+  const loners = comp.filter(c=>c.length===1).map(c=>c[0]);
+  const groups = comp.filter(c=>c.length>1).sort((x,y)=>y.length-x.length);
+  const K = 78;   // nodoen arteko distantzia ideala
+  const local = new Map();
+  const boxes = groups.map(c=>{
+    const m = c.length, P = new Map();
+    c.forEach((id,i)=>{ const a = 2*Math.PI*i/m; P.set(id, {x: Math.cos(a)*K*Math.sqrt(m)/2 + rnd()*6, y: Math.sin(a)*K*Math.sqrt(m)/2 + rnd()*6}); });
+    const E = likeEdges.filter(e=>P.has(e.a));
+    for(let it=0; it<400; it++){
+      const temp = (1 - it/400) * 18 + 0.5;
+      const D = new Map(c.map(id=>[id,{x:0,y:0}]));
+      for(let i=0;i<m;i++) for(let j=i+1;j<m;j++){
+        const A = P.get(c[i]), B = P.get(c[j]);
+        const dx = A.x-B.x, dy = A.y-B.y, d = Math.hypot(dx,dy)||0.01;
+        if(d > K*2.6) continue;   // urrunekoek ez dute bultzatzen: isats luzerik ez
+        const f = K*K/(d*d);
+        D.get(c[i]).x += dx*f; D.get(c[i]).y += dy*f; D.get(c[j]).x -= dx*f; D.get(c[j]).y -= dy*f;
+      }
+      for(const e of E){
+        const A = P.get(e.a), B = P.get(e.b);
+        const dx = A.x-B.x, dy = A.y-B.y, d = Math.hypot(dx,dy)||0.01, f = d/K * (e.mutual ? 1.5 : 1.1);
+        D.get(e.a).x -= dx*f; D.get(e.a).y -= dy*f; D.get(e.b).x += dx*f; D.get(e.b).y += dy*f;
+      }
+      for(const id of c){
+        const p = P.get(id), v = D.get(id);
+        v.x -= p.x*0.04; v.y -= p.y*0.04;   // taldearen erdirantz (leun)
+        const l = Math.hypot(v.x,v.y)||0.01, st = Math.min(l, temp);
+        p.x += v.x/l*st; p.y += v.y/l*st;
       }
     }
-    for(const s of stus){
-      const p = pos.get(s.id), dv = disp.get(s.id);
-      // erdirako grabitatea: sakabanatutako osagaiak barrura ekarri
-      dv.x += (W/2 - p.x) * 1.8;
-      dv.y += (H/2 - p.y) * 1.8;
-      const dl = Math.hypot(dv.x,dv.y)||0.01;
-      const step = Math.min(dl, temp);
-      p.x = Math.max(56, Math.min(W-56, p.x + dv.x/dl*step));
-      p.y = Math.max(48, Math.min(H-52, p.y + dv.y/dl*step));
+    // gutxieneko tartea: izenak ez daitezen elkarren gainean geratu
+    for(let pass=0; pass<60; pass++){
+      let moved = false;
+      for(let i=0;i<m;i++) for(let j=i+1;j<m;j++){
+        const A = P.get(c[i]), B = P.get(c[j]);
+        const dx = A.x-B.x, dy = A.y-B.y, d = Math.hypot(dx,dy)||0.01, MIN = K*0.8;
+        if(d < MIN){ const push = (MIN-d)/2; A.x += dx/d*push; A.y += dy/d*push; B.x -= dx/d*push; B.y -= dy/d*push; moved = true; }
+      }
+      if(!moved) break;
     }
-  }
-  // birzentratu eta eskalatu, mihisea polito betetzeko
+    const xs = c.map(id=>P.get(id).x), ys = c.map(id=>P.get(id).y);
+    const x0 = Math.min(...xs), y0 = Math.min(...ys);
+    for(const id of c){ const p = P.get(id); local.set(id, {x:p.x-x0, y:p.y-y0}); }
+    return {c, w: Math.max(...xs)-x0, h: Math.max(...ys)-y0};
+  });
+  // taldeak ilaratan (shelf packing)
+  const GAP = 110;
+  const nameOfId = new Map(stus.map(s=>[s.id, s.name]));
+  loners.sort((a,b)=>nameOfId.get(a).localeCompare(nameOfId.get(b),'eu'));
+  // ilaratan jarri (shelf packing) zabalera jakin batekin
+  const pack = rowW => {
+    const pos = new Map(), rows = [[]];
+    let x = 0, y = 0, rowH = 0;
+    for(const b of boxes){
+      if(x > 0 && x + b.w > rowW){ x = 0; y += rowH + GAP; rowH = 0; rows.push([]); }
+      rows[rows.length-1].push({b, ox:x, oy:y});
+      x += b.w + GAP; rowH = Math.max(rowH, b.h);
+    }
+    for(const r of rows){
+      if(!r.length) continue;
+      const last = r[r.length-1], wr = last.ox + last.b.w, h = Math.max(...r.map(o=>o.b.h));
+      for(const o of r) for(const id of o.b.c){ const q = local.get(id); pos.set(id, {x: o.ox + (rowW-wr)/2 + q.x, y: o.oy + (h-o.b.h)/2 + q.y}); }
+    }
+    const bottom = boxes.length ? Math.max(...[...pos.values()].map(p=>p.y)) : -GAP;
+    const perRow = Math.max(1, Math.floor(Math.max(rowW, K) / K));
+    loners.forEach((id,i)=>{
+      const r = Math.floor(i/perRow), k = i % perRow, inRow = Math.min(perRow, loners.length - r*perRow);
+      pos.set(id, {x: rowW/2 + (k - (inRow-1)/2)*K, y: bottom + GAP + r*K*0.9});
+    });
+    const xs = [...pos.values()].map(p=>p.x), ys = [...pos.values()].map(p=>p.y);
+    const sx = (Math.max(...xs)-Math.min(...xs))||1, sy = (Math.max(...ys)-Math.min(...ys))||1;
+    return {pos, fit: Math.min((W-130)/sx, (H*1.6-110)/sy, 1.15) - Math.max(0, sy/sx - 1.2)*0.05};
+  };
+  // zabalera-hautagaiak: mihisean ahalik eta handien ikusten dena aukeratu
+  const cands = new Set([K*4, ...boxes.map(b=>b.w)]);
+  let acc = 0; for(const b of boxes){ acc += b.w + (acc ? GAP : 0); cands.add(acc); }
+  for(let k=2; k<=12; k++) cands.add(k*K);
+  let best = null;
+  for(const w of cands){ if(w < Math.max(0, ...boxes.map(b=>b.w))) continue; const r = pack(w); if(!best || r.fit > best.fit + 1e-9) best = r; }
+  const pos = best.pos;
+  // mihisean sartu
   const xs = [...pos.values()].map(p=>p.x), ys = [...pos.values()].map(p=>p.y);
   const cx = (Math.min(...xs)+Math.max(...xs))/2, cy = (Math.min(...ys)+Math.max(...ys))/2;
   const spanX = Math.max(...xs)-Math.min(...xs)||1, spanY = Math.max(...ys)-Math.min(...ys)||1;
-  const scale = Math.min((W-150)/spanX, (H-130)/spanY, 1.5);
-  for(const p of pos.values()){
-    p.x = W/2 + (p.x-cx)*scale;
-    p.y = H/2 + (p.y-cy)*scale;
-  }
+  const scale = Math.min((W-130)/spanX, (H*1.6-110)/spanY, 1.15);
+  sozioH = Math.round(Math.max(H, spanY*scale + 110));
+  for(const p of pos.values()){ p.x = W/2 + (p.x-cx)*scale; p.y = sozioH/2 + (p.y-cy)*scale; }
+  for(const s of stus) if(!pos.has(s.id)) pos.set(s.id, {x:W/2, y:H/2});
   return pos;
 }
 
@@ -2944,7 +3011,7 @@ function renderSociogram(force){
   const stale = force || !sozioPos || sozioGroupId !== g.id || g.students.some(s=>!sozioPos.has(s.id));
   if(stale){ sozioPos = layoutSozio(); sozioGroupId = g.id; }
 
-  const edges = sozioEdges();
+  const edges = sozioEdges().filter(e=>sozioShow==='all' || e.type===sozioShow);
   const inLikes = new Map(), inDis = new Map();
   for(const s of g.students){
     for(const t of s.likes) inLikes.set(t, (inLikes.get(t)||0)+1);
@@ -2987,7 +3054,7 @@ function renderSociogram(force){
     </g>`;
   }).join('');
 
-  box.innerHTML = `<svg id="sozioSvg" viewBox="0 0 ${SOZIO_W} ${SOZIO_H}" xmlns="http://www.w3.org/2000/svg">
+  box.innerHTML = `<svg id="sozioSvg" viewBox="0 0 ${SOZIO_W} ${sozioH}" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <marker id="arrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
         <path d="M0,0 L10,5 L0,10 z" fill="var(--green)"/>
@@ -3220,7 +3287,7 @@ function layoutDiana(){
   for(const st of g.students){
     const info = socio.byId.get(st.id);
     const p = sozioPos.get(st.id);
-    const ang = Math.atan2(p.y - SOZIO_H/2, p.x - SOZIO_W/2);   // sarearen angelua gorde
+    const ang = Math.atan2(p.y - sozioH/2, p.x - SOZIO_W/2);   // sarearen angelua gorde
     eraztunka[dianaEraztuna(info?.zSP ?? 0)].push({id:st.id, ang, info});
   }
   const pos = new Map();
@@ -3348,6 +3415,7 @@ document.querySelectorAll('[data-sview]').forEach(b=>b.addEventListener('click',
   document.querySelectorAll('[data-sview]').forEach(x=>x.classList.toggle('active', x.dataset.sview===sozioView));
   $('#sozioShuffleBtn').style.display = sozioView==='diana' ? 'none' : '';
   $('#sozioLegend').style.display = sozioView==='diana' ? 'none' : '';
+  $('#sozioFilter').style.display = sozioView==='diana' ? 'none' : '';
   $('#sozioHint').textContent = sozioView==='diana'
     ? 'Erdian, gehien aukeratutakoak; kanpoan, arreta behar dutenak · pasatu sagua elkarrekiko adiskidetasunak ikusteko · klik, fitxa irekitzeko'
     : 'Arrastatu izenak · pasatu sagua ikasle baten gainetik bere harremanak isolatzeko · klik, fitxa irekitzeko';
@@ -3369,7 +3437,7 @@ function sozioUpdateNode(id){
 }
 function sozioSvgPoint(ev){
   const r = sozioEls.svg.getBoundingClientRect();
-  return {x: (ev.clientX - r.left) * SOZIO_W / r.width, y: (ev.clientY - r.top) * SOZIO_H / r.height};
+  return {x: (ev.clientX - r.left) * SOZIO_W / r.width, y: (ev.clientY - r.top) * sozioH / r.height};
 }
 function sozioFocus(id){
   sozioEls.svg.classList.add('focusing');
@@ -3402,7 +3470,7 @@ document.addEventListener('pointermove', ev=>{
   const p = sozioSvgPoint(ev);
   const pos = sozioPos.get(sozioDrag.id);
   pos.x = Math.max(40, Math.min(SOZIO_W-40, p.x + sozioDrag.dx));
-  pos.y = Math.max(36, Math.min(SOZIO_H-44, p.y + sozioDrag.dy));
+  pos.y = Math.max(36, Math.min(sozioH-44, p.y + sozioDrag.dy));
   sozioUpdateNode(sozioDrag.id);
 });
 document.addEventListener('pointerup', ()=>{
@@ -3411,7 +3479,12 @@ document.addEventListener('pointerup', ()=>{
   sozioDrag = null;
   if(!moved){ sozioUnfocus(); openEditor(id); }
 });
-$('#sozioShuffleBtn').addEventListener('click', ()=>renderSozioView(true));
+$('#sozioShuffleBtn').addEventListener('click', ()=>{ sozioSeed++; renderSozioView(true); });
+document.querySelectorAll('[data-sshow]').forEach(b=>b.addEventListener('click', ()=>{
+  sozioShow = b.dataset.sshow;
+  document.querySelectorAll('[data-sshow]').forEach(x=>{ const on = x===b; x.classList.toggle('active', on); x.setAttribute('aria-pressed', on); });
+  renderSociogram();
+}));
 $('#sozioPrintBtn').addEventListener('click', ()=>{
   document.body.classList.add('print-sozio');
   window.print();
